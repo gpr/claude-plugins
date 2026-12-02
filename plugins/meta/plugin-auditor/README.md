@@ -33,6 +33,10 @@ The orchestrator aggregates the four reports into `<plugin-path>/.claude/reviews
 
 The target can be any directory containing `.claude-plugin/plugin.json`.
 
+### Cloud sessions (claude.ai/code)
+
+Cloud sessions don't add marketplaces listed under `extraKnownMarketplaces` in a repo's `.claude/settings.json`. To use the plugin there, add this marketplace (`gpr/claude-plugins`) to your claude.ai account at [claude.ai/customize/plugins](https://claude.ai/customize/plugins), enable `plugin-auditor`, then start a new session. The auditors fetch from `code.claude.com`, so the environment's network policy must allow that host.
+
 ## Scope
 
 **In scope:** prompt-engineering quality, trigger-phrase strength, concision, doc alignment, shellcheck, security defaults, feature ideation.
