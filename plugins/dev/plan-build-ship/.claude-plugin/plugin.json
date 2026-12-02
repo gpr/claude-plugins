@@ -1,0 +1,18 @@
+{
+  "name": "plan-build-ship",
+  "version": "0.1.0",
+  "description": "Runs a change from idea to draft PR: plan mode with clarifying questions, Opus plan review, Sonnet implementation with tests, simplify, code review with fixes, docs update, verify, learnings into CLAUDE.md or memory, then a draft PR.",
+  "author": {
+    "name": "Grégory Romé",
+    "email": "gregory.rome@gmail.com"
+  },
+  "keywords": [
+    "workflow",
+    "plan",
+    "implement",
+    "code-review",
+    "pull-request",
+    "multi-agent"
+  ],
+  "license": "MIT"
+}

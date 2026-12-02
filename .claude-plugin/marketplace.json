@@ -71,6 +71,12 @@
       "source": "./plugins/meta/branch-usage",
       "description": "Tracks tokens and cost per model, agent, skill and session for every session on a git branch, in a right pane.",
       "category": "meta"
+    },
+    {
+      "name": "plan-build-ship",
+      "source": "./plugins/dev/plan-build-ship",
+      "description": "Runs a change from idea to draft PR: plan mode with clarifying questions, Opus plan review, Sonnet implementation with tests, simplify, code review with fixes, docs update, verify, learnings into CLAUDE.md or memory, then a draft PR.",
+      "category": "dev"
     }
   ]
 }

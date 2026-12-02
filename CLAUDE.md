@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 This repository is for developing Claude Code plugins. Use the `/plugin-dev:create-plugin` skill for guided plugin creation.
 
 **Important**:
-- Create each new plugin under `plugins/<domain>/<plugin-name>/`. The domain directory equals the `category` in `marketplace.json` (`backend`, `frontend`, `infra`, `meta`); add a new domain only when none fits
+- Create each new plugin under `plugins/<domain>/<plugin-name>/`. The domain directory equals the `category` in `marketplace.json` (`backend`, `dev`, `frontend`, `infra`, `meta`); add a new domain only when none fits
 - After creating a new plugin, add it to `marketplace.json` to make it available in the marketplace, and to `cog.toml` `[monorepo.packages]` (key = plugin.json `name`) so it gets versioned. Check with `scripts/release/check-registry.sh`
 - Never hand-edit `version` in `plugin.json` or any plugin `CHANGELOG.md`; see [Versioning](#versioning)
 - After creating or modifying a plugin, review it with `@agent-plugin-dev:plugin-validator`
