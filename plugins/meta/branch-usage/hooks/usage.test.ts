@@ -24,6 +24,7 @@ import {
   relativeTime,
   sharePct,
   shortModel,
+  skillLabel,
 } from './usage'
 
 const usage = (input: number, output: number, cacheRead = 0, cacheWrite = 0) => ({
@@ -62,7 +63,7 @@ test('addUsage accumulates per agent and model', () => {
   file = addUsage(file, { agent: 'main', model: 'claude-sonnet-5-5', usage: usage(1000, 100) }, DEFAULT_PRICES, 1)
   file = addUsage(file, { agent: 'main', model: 'claude-sonnet-5-5', usage: usage(500, 50, 200, 10) }, DEFAULT_PRICES, 2)
   file = addUsage(file, { agent: 'Explore', model: 'claude-haiku-4-5', usage: usage(10, 5) }, DEFAULT_PRICES, 3)
-  const row = file.rows['main|claude-sonnet-5-5']
+  const row = file.rows['main|claude-sonnet-5-5|']
   expect(row.requests).toBe(2)
   expect(row.input).toBe(1500)
   expect(row.cacheRead).toBe(200)
@@ -82,6 +83,40 @@ test('aggregate groups two sessions by model, agent and session', () => {
   expect(Math.abs(sonnetUsd - 4) < 1e-6).toBe(true)
   expect(view.byAgent.map(r => r.agent).sort()).toEqual(['Explore', 'main'])
   expect(view.sessions.map(s => s.sessionId)).toEqual(['b', 'a'])
+})
+
+test('addUsage keeps one row per skill and moves a legacy row to the new key', () => {
+  let file = newSessionFile('s1', 'main', 0)
+  file = addUsage(file, { agent: 'main', model: 'claude-sonnet-5-5', skill: 'commit', usage: usage(10, 1) }, DEFAULT_PRICES, 1)
+  file = addUsage(file, { agent: 'main', model: 'claude-sonnet-5-5', usage: usage(20, 2) }, DEFAULT_PRICES, 2)
+  expect(file.rows['main|claude-sonnet-5-5|commit'].skill).toBe('commit')
+  expect(file.rows['main|claude-sonnet-5-5|'].skill).toBe(undefined)
+  expect(Object.keys(file.rows).length).toBe(2)
+
+  const old = addUsage(newSessionFile('s2', 'main', 0), { agent: 'main', model: 'm', usage: usage(5, 0) }, DEFAULT_PRICES, 1)
+  const legacy = { ...old, rows: { 'main|m': old.rows['main|m|'] } }
+  const moved = addUsage(legacy, { agent: 'main', model: 'm', usage: usage(5, 0) }, DEFAULT_PRICES, 2)
+  expect(Object.keys(moved.rows)).toEqual(['main|m|'])
+  expect(moved.rows['main|m|'].input).toBe(10)
+})
+
+test('aggregate breaks cost down by skill; usage outside any skill and legacy rows are (no skill)', () => {
+  let a = newSessionFile('a', 'main', 0)
+  a = addUsage(a, { agent: 'main', model: 'claude-sonnet-5-5', skill: 'review', usage: usage(1e6, 0) }, DEFAULT_PRICES, 1)
+  a = addUsage(a, { agent: 'Explore', model: 'claude-haiku-4-5', skill: 'review', usage: usage(1e6, 0) }, DEFAULT_PRICES, 2)
+  const legacyRow = { model: 'claude-sonnet-5-5', agent: 'main', requests: 1, input: 1e6, output: 0, cacheRead: 0, cacheWrite: 0, usd: 2, isEstimated: false }
+  const b = { ...newSessionFile('b', 'main', 0), rows: { 'main|claude-sonnet-5-5': legacyRow } }
+  const view = aggregate([a, b], 'main', 'a')
+  expect(view.bySkill.map(r => skillLabel(r.skill))).toEqual(['review', '(no skill)'])
+  expect(Math.abs(view.bySkill[0].usd - 3) < 1e-6).toBe(true)
+  expect(view.bySkill[0].requests).toBe(2)
+  // The other breakdowns carry no skill.
+  expect(view.byModel.every(r => r.skill === undefined)).toBe(true)
+  expect(view.byAgent.every(r => r.skill === undefined)).toBe(true)
+  expect(summaryText(view)).toContain('### By skill')
+  expect(summaryText(view)).toContain('| (no skill) |')
+  const carried = carryOver([a], 'main', 'feat', null, 5)
+  expect(carried?.rows['Explore|claude-haiku-4-5|review'].skill).toBe('review')
 })
 
 test('branch names are safe directory names', () => {
@@ -156,7 +191,7 @@ test('carryOver merges rows, returns null when empty and shows as a labelled ses
   const b = addUsage(newSessionFile('b', 'main', 0, 'b1'), { agent: 'main', model: 'claude-sonnet-5-5', usage: usage(1e6, 0) }, DEFAULT_PRICES, 2)
   const carried = carryOver([a, b], 'main', 'feat', 'b1', 5)
   expect(carried?.base).toBe('b1')
-  expect(carried?.rows['main|claude-sonnet-5-5'].requests).toBe(2)
+  expect(carried?.rows['main|claude-sonnet-5-5|'].requests).toBe(2)
   const view = aggregate([carried as NonNullable<typeof carried>], 'feat', 's')
   expect(Math.abs(view.totalUsd - 4) < 1e-6).toBe(true)
   expect(view.sessions[0].label).toBe('↳ from main')

@@ -22,12 +22,24 @@ import {
   sharePct,
   shortModel,
   sinceText,
+  skillLabel,
   summaryText,
   tokenLine,
   usageDir,
   type PriceTable,
   type TokenUsage,
 } from './usage'
+import {
+  newSkillState,
+  onPromptSubmit,
+  onSkillPrompt,
+  onSkillTool,
+  onSpawn,
+  onTurnComplete,
+  onTurnStart,
+  restoreSkill,
+  skillOf,
+} from './skills'
 
 const PANE = 'branch-usage'
 const TOOL = 'mcp__branch-usage__get_branch_usage'
@@ -49,6 +61,11 @@ let lastRefresh = 0
 let prBranch: string | null = null
 let ticking = false
 const agentTypes = new Map<string, string>()
+// Which skill each agent's responses count toward; see skills.ts. A hot reload
+// loses only the attribution of the turn in flight.
+const skills = newSkillState()
+// Subagents whose first turn has been seen: only a first turn inherits.
+const seenAgents = new Set<string>()
 const files = new Map<string, SessionFile>()
 
 async function git($: EngineInterface, ...args: string[]): Promise<string | null> {
@@ -283,12 +300,13 @@ async function recordNow(
   $: EngineInterface,
   agentId: string | undefined,
   model: string,
+  skill: string | undefined,
   usage: TokenUsage,
 ): Promise<void> {
   const attached = await loadSessionFile($, false)
   if (attached === null) return
   const now = Date.now()
-  const file = addUsage(attached.file, { agent: await agentLabel($, agentId), model, usage }, prices, now)
+  const file = addUsage(attached.file, { agent: await agentLabel($, agentId), model, skill, usage }, prices, now)
   files.set(attached.key, file)
   await $.fs.write(attached.path, JSON.stringify(file, null, 2))
   if (now - lastRefresh >= MIN_REFRESH_GAP_MS) await refresh($)
@@ -367,7 +385,26 @@ function record(
   model: string,
   usage: TokenUsage,
 ): Promise<unknown> {
-  return queue($, () => recordNow($, agentId, model, usage))
+  // Read now, not when the queued write runs: the turn may have ended by then.
+  const skill = skillOf(skills, agentId)
+  return queue($, () => recordNow($, agentId, model, skill, usage))
+}
+
+/**
+ * A subagent no `agent.spawn` hook saw (a forked skill) inherits its parent's
+ * skill at its first turn, looked up only while some skill is active. A later
+ * turn (a resumed or woken agent) inherits nothing: it was not spawned meanwhile.
+ */
+async function inheritSkill($: EngineInterface, agentId: string): Promise<void> {
+  const isFirstTurn = !seenAgents.has(agentId)
+  seenAgents.add(agentId)
+  if (!isFirstTurn || skills.active.size === 0 || skills.active.has(agentId)) return
+  try {
+    const agent = (await $.agent.list()).find(a => a.id === agentId)
+    if (agent !== undefined) onSpawn(skills, agent.parentId, agentId)
+  } catch (err) {
+    $.ui.log(`branch-usage: could not find the parent of agent ${agentId}: ${String(err)}`)
+  }
 }
 
 export const register: Register = (on, options) => {
@@ -383,7 +420,7 @@ export const register: Register = (on, options) => {
     await $.tool.register({
       name: 'get_branch_usage',
       description:
-        'Tokens (in/out/cache read/cache write) and $ cost per model, agent and session for all Claude Code sessions on a git branch. Defaults to the current branch.',
+        'Tokens (in/out/cache read/cache write) and $ cost per model, agent, skill and session for all Claude Code sessions on a git branch. A skill counts from its start to the end of that turn, with the subagents spawned meanwhile. Defaults to the current branch.',
       inputSchema: {
         type: 'object',
         properties: { branch: { type: 'string', description: 'Branch name; default is the current branch.' } },
@@ -408,9 +445,52 @@ export const register: Register = (on, options) => {
   // plugin tier, so such a hook is skipped. The cost is that after /clear the
   // pane lists the new session from the first prompt on.
   on('turn.start', async ($, e, next) => {
+    onTurnStart(skills, e.agentId)
+    if (e.agentId !== undefined) await inheritSkill($, e.agentId)
     await attach($)
 
     return next(e)
+  })
+
+  on('turn.complete', async ($, e, next) => {
+    const done = await next(e)
+    onTurnComplete(skills, e.agentId)
+
+    return done
+  })
+
+  // Skill attribution (skills.ts): a typed `/name` is seen at submission and
+  // confirmed when that skill expands; the Skill tool names its caller.
+  on('prompt.submit', async ($, e, next) => {
+    onPromptSubmit(skills, e.command?.name)
+
+    return next(e)
+  })
+
+  on('skill.prompt', async ($, e, next) => {
+    onSkillPrompt(skills, e.skill)
+
+    return next(e)
+  })
+
+  // Set before the call runs: a forked skill's agent starts inside it and inherits from the caller.
+  on('tool.call', { tool: 'Skill' }, async ($, e, next) => {
+    const before = skillOf(skills, e.agentId)
+    onSkillTool(skills, e.agentId, e.skill)
+    const ran = await next(e)
+    if (ran.deny !== undefined || ran.isError === true) restoreSkill(skills, e.agentId, before)
+
+    return ran
+  })
+
+  on('agent.spawn', async ($, e, next) => {
+    const spawned = await next(e)
+    if (spawned.agentId !== undefined) {
+      onSpawn(skills, e.parentAgentId, spawned.agentId)
+      seenAgents.add(spawned.agentId)
+    }
+
+    return spawned
   })
 
   on('turn.step', async function* ($, e, next) {
@@ -492,7 +572,7 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Link, Text } = $.ui.resolve(e)
     const v = await read($, view)
-    const { branch, sessionId, sessions, byModel, byAgent, totalUsd, engineUsd, error } = v
+    const { branch, sessionId, sessions, byModel, byAgent, bySkill, totalUsd, engineUsd, error } = v
     const since = sinceText(v)
     const link = await read($, prLink)
     const rows = Math.max(1, (e.viewport?.rows ?? 30) - 4)
@@ -560,6 +640,16 @@ export const register: Register = (on, options) => {
         {byAgent.map(r => (
           <Box flexDirection="column">
             {line(`  - ${r.agent} · ${r.requests} req`, r.usd, sharePct(r.usd, totalUsd))}
+            <Text dimColor wrap="truncate-end">    {tokenLine(r)}</Text>
+          </Box>
+        ))}
+        <Box marginTop={1}>
+          <Text bold>By skill</Text>
+        </Box>
+        {/* A view kept in $.state from before skills were tracked has none, until the next refresh. */}
+        {(bySkill ?? []).map(r => (
+          <Box flexDirection="column">
+            {line(`  - ${skillLabel(r.skill)} · ${r.requests} req`, r.usd, sharePct(r.usd, totalUsd))}
             <Text dimColor wrap="truncate-end">    {tokenLine(r)}</Text>
           </Box>
         ))}

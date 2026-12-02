@@ -115,19 +115,26 @@ export const newSessionFile = (
   rows: {},
 })
 
+/** Key of a session file row: one per agent, model and skill. */
+export const rowKey = (r: { agent: string; model: string; skill?: string }): string =>
+  `${r.agent}|${r.model}|${r.skill ?? ''}`
+
 /** Returns a copy of `file` with one model response added. */
 export const addUsage = (
   file: SessionFile,
-  entry: { agent: string; model: string; usage: TokenUsage },
+  entry: { agent: string; model: string; skill?: string; usage: TokenUsage },
   table: PriceTable,
   now: number,
 ): SessionFile => {
-  const key = `${entry.agent}|${entry.model}`
+  const key = rowKey(entry)
   const { price, isKnown } = priceFor(entry.model, table)
-  const prev = file.rows[key]
+  // A file written before skills keys a no-skill row `${agent}|${model}`: it moves to the new key.
+  const legacy = entry.skill === undefined && file.rows[key] === undefined ? `${entry.agent}|${entry.model}` : null
+  const { [legacy ?? key]: prev, ...rest } = file.rows
   const row: UsageRow = {
     model: entry.model,
     agent: entry.agent,
+    ...(entry.skill === undefined ? {} : { skill: entry.skill }),
     requests: (prev?.requests ?? 0) + 1,
     input: (prev?.input ?? 0) + entry.usage.input_tokens,
     output: (prev?.output ?? 0) + entry.usage.output_tokens,
@@ -136,14 +143,16 @@ export const addUsage = (
     usd: (prev?.usd ?? 0) + costUsd(entry.usage, price),
     isEstimated: (prev?.isEstimated ?? false) || !isKnown,
   }
-  return { ...file, updatedAt: now, rows: { ...file.rows, [key]: row } }
+  return { ...file, updatedAt: now, rows: { ...rest, [key]: row } }
 }
 
 const merge = (into: Map<string, UsageRow>, key: string, row: UsageRow, label: Partial<UsageRow>) => {
   const prev = into.get(key)
+  const skill = 'skill' in label ? label.skill : row.skill
   into.set(key, {
     model: label.model ?? row.model,
     agent: label.agent ?? row.agent,
+    ...(skill === undefined ? {} : { skill }),
     requests: (prev?.requests ?? 0) + row.requests,
     input: (prev?.input ?? 0) + row.input,
     output: (prev?.output ?? 0) + row.output,
@@ -164,7 +173,7 @@ export const carryOver = (
 ): SessionFile | null => {
   const rows = new Map<string, UsageRow>()
   for (const file of files) {
-    for (const row of Object.values(file.rows)) merge(rows, `${row.agent}|${row.model}`, row, {})
+    for (const row of Object.values(file.rows)) merge(rows, rowKey(row), row, {})
   }
   if (rows.size === 0) return null
   return {
@@ -189,13 +198,15 @@ export const aggregate = (
 ): BranchView => {
   const models = new Map<string, UsageRow>()
   const agents = new Map<string, UsageRow>()
+  const skills = new Map<string, UsageRow>()
   const sessions: SessionSummary[] = []
   let totalUsd = 0
   for (const file of files) {
     let sessionUsd = 0
     for (const row of Object.values(file.rows)) {
-      merge(models, row.model, row, { agent: '' })
-      merge(agents, row.agent, row, { model: '' })
+      merge(models, row.model, row, { agent: '', skill: undefined })
+      merge(agents, row.agent, row, { model: '', skill: undefined })
+      merge(skills, row.skill ?? '', row, { model: '', agent: '' })
       sessionUsd += row.usd
     }
     totalUsd += sessionUsd
@@ -213,6 +224,7 @@ export const aggregate = (
     sessions,
     byModel: [...models.values()].sort(byUsdDesc),
     byAgent: [...agents.values()].sort(byUsdDesc),
+    bySkill: [...skills.values()].sort(byUsdDesc),
     totalUsd,
     ...anchor,
     engineUsd: files.find(f => f.sessionId === sessionId)?.engineUsd,
@@ -225,6 +237,7 @@ export const emptyView = (sessionId: string, branch: string | null, error?: stri
   sessions: [],
   byModel: [],
   byAgent: [],
+  bySkill: [],
   totalUsd: 0,
   error,
 })
@@ -242,6 +255,10 @@ export const formatUsd = (n: number): string => `$${n < 10 ? n.toFixed(3) : n.to
 
 /** Pane label for a model id: `claude-sonnet-5-5` becomes `sonnet-5-5`. */
 export const shortModel = (model: string): string => model.replace(/^claude-/, '')
+
+/** Label of a skill row; usage outside any skill shows as `(no skill)`. */
+export const skillLabel = (skill: string | undefined): string =>
+  skill === undefined || skill === '' ? '(no skill)' : skill
 
 export const relativeTime = (ms: number, now: number): string => {
   const mins = Math.floor((now - ms) / 60_000)
@@ -321,6 +338,12 @@ export const summaryText = (view: BranchView): string => {
     '### By agent',
     '',
     ...usageTable('Agent', view.byAgent, r => r.agent),
+    '',
+    '### By skill',
+    '',
+    '_A skill counts from its start to the end of that turn, with the subagents spawned meanwhile._',
+    '',
+    ...usageTable('Skill', view.bySkill, r => skillLabel(r.skill)),
     '',
     '### By session',
     '',
