@@ -34,6 +34,9 @@ const TOOL = 'mcp__branch-usage__get_branch_usage'
 const REFRESH_MS = 10_000
 const MIN_REFRESH_GAP_MS = 2_000
 const PR_COLOR = 'blue'
+// Width of the docked pane in terminal columns; the engine caps it at 45% of
+// the terminal and a width the person dragged the dock to wins.
+const PANE_COLUMNS = 70
 
 const view = atom({ plugin: 'branch-usage', key: 'view' } as const, emptyView('', null))
 const prLink = atom({ plugin: 'branch-usage', key: 'pr' } as const, null as PrLink | null)
@@ -395,7 +398,7 @@ export const register: Register = (on, options) => {
     // /branch-usage opens it, which starts the timer then.
     if (!isTeammate) {
       startTicking($)
-      void $.ui.open({ id: PANE, title: 'Branch usage' })
+      void $.ui.open({ id: PANE, title: 'Branch usage', columns: PANE_COLUMNS })
     }
 
     return next(e)
@@ -451,7 +454,7 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', { command: 'branch-usage' }, async $ => {
-    await $.ui.open({ id: PANE, title: 'Branch usage', focus: true })
+    await $.ui.open({ id: PANE, title: 'Branch usage', focus: true, columns: PANE_COLUMNS })
     startTicking($)
     await refreshPr($)
     await refresh($)

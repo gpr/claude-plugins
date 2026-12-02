@@ -29,8 +29,8 @@ const VIEW = {
   totalUsd: 1.5,
 }
 
-type Calls = { opened: string[]; timers: number; gh: string[][] }
-const calls = (): Calls => ({ opened: [], timers: 0, gh: [] })
+type Calls = { opened: string[]; columns: (number | undefined)[]; timers: number; gh: string[][] }
+const calls = (): Calls => ({ opened: [], columns: [], timers: 0, gh: [] })
 
 // Each hook stands for the engine: a repository on branch `feat` with no remote
 // and no usage files yet; `gh` fails. The store ignores the plugin's writes to
@@ -67,7 +67,8 @@ async function start($: any, on: any, args: string, c: Calls) {
     c.timers += 1
     return { value: {} }
   })
-  on('ui.open', (_: unknown, e: { id: string }) => {
+  on('ui.open', (_: unknown, e: { id: string; columns?: number }) => {
+    c.columns.push(e.columns)
     if (!c.opened.includes(e.id)) c.opened.push(e.id)
     return { value: { isPlaced: true } }
   })
@@ -107,6 +108,7 @@ test('/branch-usage in a teammate opens the pane, starts the timer and looks up 
     presentation: { isFullscreen: true, columns: 120 },
   })
   expect(c.opened).toEqual(['branch-usage'])
+  expect(c.columns).toEqual([70])
   expect(c.timers).toBe(1)
   expect(prLookups(c)).toBeGreaterThan(0)
 })
@@ -115,6 +117,7 @@ test('a lead whose prompt names the teammate flags opens the pane and draws the 
   const c = calls()
   await start($, on, LEAD_ARGS, c)
   expect(c.opened).toEqual(['branch-usage'])
+  expect(c.columns).toEqual([70])
   expect(c.timers).toBe(1)
   expect(prLookups(c)).toBeGreaterThan(0)
 
