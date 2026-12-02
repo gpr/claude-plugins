@@ -2,7 +2,7 @@
 name: audit-plugin
 description: Audits a Claude Code plugin's skills, agents, hooks, and monitors for prompt-engineering quality and doc alignment. Returns a prioritised plan of proposed changes; never modifies plugin files. Invoke when the user says "audit plugin", "review plugin quality", "check plugin components", "plan plugin improvements", "improve my plugin", or runs `/plugin-auditor:audit-plugin <path>`. Takes a path to a plugin directory (one of `plugins/<name>/` in this repo, or any directory containing `.claude-plugin/plugin.json`).
 argument-hint: <plugin-path>
-allowed-tools: Read, Glob, Bash, Task, Write
+allowed-tools: Read, Glob, Bash, Agent, Task, Write
 ---
 
 Fan out five focused auditor/ideator agents in parallel, aggregate their findings, and return a ranked plan of proposed changes. **No plugin files are modified** — the user decides what to apply.
@@ -17,14 +17,14 @@ This skill owns **content quality** (instruction concision, trigger phrase stren
 
 Before doing anything else, confirm the two tools this skill depends on:
 
-- **`Task`** — required for the §3 parallel fan-out. Without it, the five auditors cannot run independently.
-- **`WebFetch`** — required so each auditor can re-read its assigned doc URL on every run. Without it, the doc-drift safeguard (the main failure mode this plugin exists to prevent) is bypassed.
+- **Subagent tool** (`Agent`, formerly `Task`; either name counts) — required for the §3 parallel fan-out. Without it, the five auditors cannot run independently.
+- **`WebFetch`, inside the subagents** — required so each auditor can re-read its assigned doc URL on every run. Without it, the doc-drift safeguard (the main failure mode this plugin exists to prevent) is bypassed. The auditors get `WebFetch` from their own `tools:` frontmatter, so **your session not listing `WebFetch` is not a reason to degrade**. Cloud sessions often leave it out of the main session. Decide this from the §4 results instead: if any auditor reports that its fetch failed or the tool was missing, downgrade to `degraded:no-webfetch` and name those auditors in the report header.
 
 Decide harness state and record it as one of:
 
-- `full` — both `Task` and `WebFetch` are available. Proceed normally.
-- `degraded:no-task` — `Task` unavailable. **Do not silently inline the audit.** Tell the user the skill cannot fan out and ask whether to (a) abort, or (b) proceed inline against the rubrics with the limitation flagged in the report header. Default to (a) unless the user picks (b).
-- `degraded:no-webfetch` — `WebFetch` unavailable. Same prompt: abort or proceed against cached rubrics only, with the limitation flagged.
+- `full` — the subagent tool is available, and every auditor fetched its doc. Proceed normally.
+- `degraded:no-task` — subagent tool unavailable. **Do not silently inline the audit.** Tell the user the skill cannot fan out and ask whether to (a) abort, or (b) proceed inline against the rubrics with the limitation flagged in the report header. Default to (a) unless the user picks (b).
+- `degraded:no-webfetch` — one or more auditors could not fetch their doc. If you learn this before fan-out (e.g. a network policy blocks `code.claude.com`), use the same prompt: abort or proceed against cached rubrics only, with the limitation flagged.
 - `degraded:none` — neither available. Almost always abort; only continue if the user explicitly accepts a rubric-only review.
 
 The harness state must appear verbatim as the first line of the §5 report and the §6 summary. A degraded run that doesn't disclose its mode is a contract violation.
@@ -55,9 +55,9 @@ Read all five rubric files from this skill's own `references/` subdirectory (use
 
 Each agent receives its rubric embedded in its prompt — do not ask the agent to read the file (keeps the agent's context self-contained and avoids a race with parallel runs).
 
-### 3. Fan out — single message, five Task calls
+### 3. Fan out — single message, five subagent calls
 
-Launch all five agents in **one** assistant message with five parallel `Task` tool calls (`subagent_type` set to the agent name in each). Sequential spawning is forbidden; it defeats the purpose of this skill.
+Launch all five agents in **one** assistant message with five parallel `Agent` (or `Task`) tool calls (`subagent_type` set to the agent name in each). Sequential spawning is forbidden; it defeats the purpose of this skill.
 
 Each agent prompt must be self-contained and include:
 
@@ -144,5 +144,5 @@ Do not restate the report's content inline. The user can open the file.
 - Never run the agents sequentially.
 - Never skip the `WebFetch` step in an agent prompt — doc drift is the main failure mode this plugin exists to prevent.
 - Never touch files outside `<plugin-path>`.
-- Never run a degraded audit silently — if §0 finds `Task` or `WebFetch` missing, ask the user before proceeding and disclose the mode in the report header and user summary.
+- Never run a degraded audit silently — if §0 finds the subagent tool missing, ask the user before proceeding; if §4 shows an auditor could not fetch its doc, keep its findings but mark them rubric-only. Either way, disclose the mode in the report header and user summary.
 - If any agent returns evidence of an `Edit` or `Write` call against plugin content, flag it at the top of the report as a contract violation and continue with the rest of the findings.
