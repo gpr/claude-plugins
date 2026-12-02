@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## branch-usage-0.2.0 - 2026-12-02
+#### Features
+- (**branch-usage**) track cost per skill (#43) - (32be773) - Grégory R.
+
+- - -
+
 ## branch-usage-0.1.2 - 2026-11-26
 #### Bug Fixes
 - (**branch-usage**) hide pane and band in tmux teammate sessions (#41) - (46eda20) - Grégory R.
