@@ -69,7 +69,7 @@
     {
       "name": "branch-usage",
       "source": "./plugins/meta/branch-usage",
-      "description": "Tracks tokens and cost per model, agent and session for every session on a git branch, in a right pane.",
+      "description": "Tracks tokens and cost per model, agent, skill and session for every session on a git branch, in a right pane.",
       "category": "meta"
     }
   ]

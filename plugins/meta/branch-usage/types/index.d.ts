@@ -2,6 +2,8 @@ export type UsageRow = {
   model: string
   /** 'main' or the subagent type. */
   agent: string
+  /** The skill this usage counts toward; absent when none was active (and in older files). */
+  skill?: string
   requests: number
   input: number
   output: number
@@ -24,7 +26,7 @@ export type SessionFile = {
   base?: string | null
   /** Set on a snapshot of another branch's cost taken when this branch was created. */
   carriedFrom?: string
-  /** Keyed `${agent}|${model}`. */
+  /** Keyed `${agent}|${model}|${skill}` (`${agent}|${model}` in older files). */
   rows: Record<string, UsageRow>
 }
 
@@ -51,6 +53,8 @@ export type BranchView = {
   sessions: SessionSummary[]
   byModel: UsageRow[]
   byAgent: UsageRow[]
+  /** One row per skill; `skill` absent on the row of usage outside any skill. */
+  bySkill: UsageRow[]
   totalUsd: number
   /** Starting point the cost counts from; null = no remote yet. */
   base?: string | null

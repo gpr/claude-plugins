@@ -29,8 +29,8 @@ const VIEW = {
   totalUsd: 1.5,
 }
 
-type Calls = { opened: string[]; timers: number; gh: string[][] }
-const calls = (): Calls => ({ opened: [], timers: 0, gh: [] })
+type Calls = { opened: string[]; timers: number; gh: string[][]; files: any[] }
+const calls = (): Calls => ({ opened: [], timers: 0, gh: [], files: [] })
 
 // Each hook stands for the engine: a repository on branch `feat` with no remote
 // and no usage files yet; `gh` fails. The store ignores the plugin's writes to
@@ -59,7 +59,10 @@ async function start($: any, on: any, args: string, c: Calls) {
   on('session.root', () => ({ value: '/r' }))
   on('fs.exists', () => ({ value: false }))
   on('fs.list', () => ({ value: [] }))
-  on('fs.write', () => ({ value: undefined }))
+  on('fs.write', (_: unknown, e: { path: string; text: string }) => {
+    if (e.path.endsWith('.json') && !e.path.endsWith('/.branch.json')) c.files.push(JSON.parse(e.text))
+    return { value: undefined }
+  })
   on('ui.panes', () => ({ value: c.opened.map(id => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true })) }))
   on('session.id', () => ({ value: 'session-1' }))
   on('session.info', () => ({ value: { transcriptPath: '/t.jsonl', platform: 'linux' } }))
@@ -121,4 +124,50 @@ test('a lead whose prompt names the teammate flags opens the pane and draws the 
   const ui = await $.ui.mount(BAND)
   expect((await ui.find({ type: 'Text' }))?.text).toContain('feat')
   await ui.unmount()
+})
+
+// One model response of `agentId`'s loop, as the engine streams it.
+async function step($: any, on: any, agentId?: string) {
+  const stream = $.turn.step({ turnId: 't', index: 0, model: 'claude-sonnet-5-5', messageCount: 1, ...(agentId ? { agentId } : {}) })
+  for await (const _ of stream) {
+    // drain
+  }
+  await stream
+}
+
+test('steps after a Skill call, and those of a subagent spawned meanwhile, are written under that skill', async ($, on) => {
+  const c = calls()
+  on('agent.list', () => ({ value: [{ id: 'a1', type: 'Explore', description: 'look', status: 'running' }] }))
+  on('turn.start', (_: unknown, e: { turnId: string }) => ({ turnId: e.turnId }))
+  on('turn.step', async function* () {
+    return {
+      turnId: 't',
+      index: 0,
+      answer: '',
+      toolUses: [],
+      stopReason: 'end_turn',
+      usage: { model: 'claude-sonnet-5-5', input_tokens: 100, output_tokens: 10, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+    }
+  })
+  on('tool.call', () => ({ result: 'loaded', text: 'loaded' }))
+  on('agent.spawn', () => ({ model: 'claude-haiku-4-5', agentId: 'a1' }))
+  await start($, on, LEAD_ARGS, c)
+
+  const skillsOf = () => Object.values(c.files.at(-1)?.rows ?? {}).map((r: any) => `${r.agent}:${r.skill ?? '-'}:${r.requests}`).sort()
+
+  await $.turn.start({ text: 'hi', turnId: 't' })
+  await step($, on)
+  expect(skillsOf()).toEqual(['main:-:1'])
+
+  await $.tool.call({ tool: 'Skill', skill: 'review' })
+  await step($, on)
+  await $.agent.spawn({ prompt: 'look', description: 'look', subagentType: 'Explore' })
+  await $.turn.start({ text: 'look', turnId: 't2', agentId: 'a1' })
+  await step($, on, 'a1')
+  expect(skillsOf()).toEqual(['Explore:review:1', 'main:-:1', 'main:review:1'])
+
+  // The next main turn ends the skill.
+  await $.turn.start({ text: 'thanks', turnId: 't3' })
+  await step($, on)
+  expect(skillsOf()).toEqual(['Explore:review:1', 'main:-:2', 'main:review:1'])
 })
