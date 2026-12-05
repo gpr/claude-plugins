@@ -1,0 +1,8 @@
+[
+  {
+    "name": "pr-checks",
+    "command": "bash \"${CLAUDE_PLUGIN_ROOT}\"/scripts/watch-pr-checks.sh",
+    "description": "CI check changes on the draft PR a plan-build-ship run delivers",
+    "when": "on-skill-invoke:plan-build-ship"
+  }
+]

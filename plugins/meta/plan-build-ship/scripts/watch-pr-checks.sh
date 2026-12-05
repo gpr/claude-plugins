@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Monitor: after a plan-build-ship run delivers its draft PR, print one line
+# per CI check state change, then exit when every check has finished.
+set -u
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=scripts/lib.sh
+. "$here/lib.sh"
+
+interval=${PBS_POLL_SECONDS:-60}
+command -v gh >/dev/null && command -v jq >/dev/null || exit 0
+
+# Wait until a run on this branch has a Step 10 section, meaning the PR exists.
+while :; do
+  change_dir=$(pbs_change_dir "$PWD") &&
+    grep -q '^## Step 10 — Deliver' "$change_dir/journal.md" 2>/dev/null && break
+  sleep "$interval"
+done
+
+pr=$(gh pr view --json number,url --jq '"#\(.number) \(.url)"' 2>/dev/null) || {
+  echo "plan-build-ship: no PR found for this branch, or gh is not signed in; not watching CI."
+  exit 0
+}
+
+prev=""
+while :; do
+  cur=$(gh pr checks --json name,bucket,link \
+    --jq 'sort_by(.name)[] | "\(.bucket)\t\(.name)\t\(.link)"' 2>/dev/null) || cur=""
+  if [ -n "$cur" ] && [ "$cur" != "$prev" ]; then
+    while IFS=$'\t' read -r bucket name link; do
+      grep -qxF "$bucket"$'\t'"$name"$'\t'"$link" <<<"$prev" && continue
+      case "$bucket" in
+        fail) echo "PR $pr: FAIL $name, $link. Read the log with gh run view --log-failed, propose a fix as a new commit, and ask before pushing." ;;
+        pass) echo "PR $pr: pass $name" ;;
+        pending) ;;
+        *) echo "PR $pr: $bucket $name" ;;
+      esac
+    done <<<"$cur"
+    prev="$cur"
+    grep -q '^pending' <<<"$cur" || { echo "PR $pr: all checks finished."; exit 0; }
+  fi
+  sleep "$interval"
+done
