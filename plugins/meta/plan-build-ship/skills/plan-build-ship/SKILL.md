@@ -3,6 +3,7 @@ name: plan-build-ship
 description: Runs a change from idea to draft PR — plan mode with clarifying questions, Opus plan review, Sonnet implementation with tests, simplify, /code-review --fix, docs update, verify, capture learnings into CLAUDE.md or project memory, then a draft PR.
 argument-hint: "<feature-or-change> [effort=low|medium|high|xhigh|max]"
 disable-model-invocation: true
+allowed-tools: Bash(git status *) Bash(git branch *) Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git remote *) Bash(git check-ignore *) Bash(git log *) Bash(git show *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(git checkout *) Bash(git switch *)
 ---
 
 ## Context
@@ -110,7 +111,8 @@ loudly, no guess). Steps cover only the code change: branch creation, merging
 and delivery belong to this pipeline, so keep them out of the plan.
 
 The change adds or edits a skill → its tests are eval cases run with and
-without the skill; build the run copies as `references/eval_isolation.md` says.
+without the skill; build the run copies as `references/eval_isolation.md` says,
+with `bash "${CLAUDE_PLUGIN_ROOT}/scripts/make-eval-copy.sh"`.
 
 ## Step 2 — Plan review (Opus, still in plan mode)
 
@@ -248,7 +250,9 @@ merge commit or a rebase.
 Otherwise pushing is outward-facing: confirm with `AskUserQuestion` (push +
 draft PR / stop). On yes:
 
-1. `git push -u origin <branch>`
+1. Create the empty file `<change-dir>/.deliver-approved`, then
+   `git push -u origin <branch>`. The plugin's guard hook denies a push while
+   that file is missing.
 2. Write the body to `<change-dir>/pr-body.md` (plan Context, the journal's
    Decisions and Deviations, its Step 6 section, verify result), then
    `gh pr create --draft --title "<conventional title>" --body-file <change-dir>/pr-body.md`
@@ -268,11 +272,16 @@ URL, merge result (or the commands to run), and the `<change-dir>` path.
 ## Guardrails
 
 - Never push before the Step 10 confirmation, and never merge before Step 10.
+  While `<journal-file>` exists without a Step 10 section, the plugin's hook
+  denies `git push` without `.deliver-approved`, force pushes, `git add -A`,
+  `.` or a directory, staging `<change-dir>`, `git commit -a`, merges without
+  `--ff-only` and rebases. A denial quotes the rule: follow it, never work
+  around it.
 - The lead edits files only in Steps 1-2 (plan file), Step 3 (`.gitignore`,
   only the `.claude/changes/` line), Step 6 (review fixes),
   Step 9 (CLAUDE.md, `.claude/rules/`, project memory) and `<change-dir>`
   (create after Step 3, curate the journal, Step 6, 8, 9 and 10 sections, PR
-  body).
+  body, `.deliver-approved`).
 - The lead stages by explicit file path (not `git add -A`, `.` or a
   directory) and reads `git status --short` before each commit. Why: a file
   the user adds during the run would be committed unread.

@@ -5,6 +5,11 @@ without it (the baseline). A baseline that can read the skill text measures noth
 
 ## One copy per run
 
+`make-eval-copy.sh copy <repo> <dest> <with|without> <skill-name> [<ref>]` (path in SKILL.md)
+does steps 1, 2 (without the seed), 4 and the gate. It deletes only the skill directory and the
+lines in CLAUDE.md, rules, SKILL.md and agent files; the gate lists any other file that still
+names the skill. Commit the seed, then run `make-eval-copy.sh gate <dest> <skill-name>`.
+
 1. `git clone` the repo into the scratchpad, one clone per run.
 2. `git checkout --orphan clean`. In the baseline copy, first delete the skill directory and
    each line that names the skill (CLAUDE.md, rules, other skills).
