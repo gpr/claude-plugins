@@ -57,7 +57,7 @@ chmod +x scripts/*.sh                                                      # ens
 
 Then invoke `@agent-plugin-dev:plugin-validator` (from the parent `plugin-dev` plugin) for manifest + component wiring.
 
-For prompt-engineering and doc-alignment review, run `/plugin-auditor:audit-plugin .` — output lands in `.claude/reviews/<timestamp>-plan.md` (gitignored).
+For skill quality review, run `@agent-plugin-dev:skill-reviewer` on each changed skill.
 
 Test the plugin against a real React project without installing it:
 

@@ -37,7 +37,7 @@ Run from the repository root.
    ```
    claude plugin validate plugins/meta/sdd
    ```
-   Then `@agent-plugin-dev:plugin-validator` and `/plugin-auditor:audit-plugin plugins/meta/sdd`, as the repository's `CLAUDE.md` requires.
+   Then `@agent-plugin-dev:plugin-validator` and `@agent-plugin-dev:skill-reviewer` on each changed skill, as the repository's `CLAUDE.md` requires.
 
 4. **Workflow evals**: end-to-end runs of real requests against a fixture repo, graded on the end state (see [`evals/README.md`](../../evals/README.md)):
    ```

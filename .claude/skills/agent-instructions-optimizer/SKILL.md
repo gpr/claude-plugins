@@ -133,7 +133,7 @@ Write the file only after an affirmative response.
 
 ## What this skill does NOT do
 
-- Does not modify frontmatter. If the user wants `description`/`tools`/`model` tuned, tell them to use a different tool (e.g. `plugin-auditor:agents-auditor`).
+- Does not modify frontmatter. If the user wants `description`/`tools`/`model` tuned, tell them to use a different tool (e.g. `plugin-dev:agent-creator`).
 - Does not invent project context. If a section references a tool or convention the agent doesn't establish, leave the reference intact.
 - Does not touch multiple files in one invocation. One file per run; loop externally if needed.
 - Does not add personality, emojis, or flourish.

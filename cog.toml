@@ -39,9 +39,9 @@ monorepo = { path = "plugins/infra/monorepo", changelog_path = "plugins/infra/mo
 rails-api-backend = { path = "plugins/backend/rails", changelog_path = "plugins/backend/rails/CHANGELOG.md" }
 python-uv-project = { path = "plugins/backend/python-uv-project", changelog_path = "plugins/backend/python-uv-project/CHANGELOG.md" }
 react-vite-stack = { path = "plugins/frontend/react-vite-stack", changelog_path = "plugins/frontend/react-vite-stack/CHANGELOG.md" }
-plugin-auditor = { path = "plugins/meta/plugin-auditor", changelog_path = "plugins/meta/plugin-auditor/CHANGELOG.md" }
 documentalist-agent = { path = "plugins/meta/documentalist-agent", changelog_path = "plugins/meta/documentalist-agent/CHANGELOG.md" }
 diataxis = { path = "plugins/meta/diataxis", changelog_path = "plugins/meta/diataxis/CHANGELOG.md" }
 code-outline = { path = "plugins/meta/code-outline", changelog_path = "plugins/meta/code-outline/CHANGELOG.md" }
 sdd = { path = "plugins/meta/sdd", changelog_path = "plugins/meta/sdd/CHANGELOG.md" }
 branch-usage = { path = "plugins/meta/branch-usage", changelog_path = "plugins/meta/branch-usage/CHANGELOG.md" }
+plan-build-ship = { path = "plugins/meta/plan-build-ship", changelog_path = "plugins/meta/plan-build-ship/CHANGELOG.md" }

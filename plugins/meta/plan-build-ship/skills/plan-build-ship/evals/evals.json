@@ -1,0 +1,38 @@
+{
+  "skill_name": "plan-build-ship",
+  "note": "The pipeline needs plan mode and AskUserQuestion, so it cannot run in a subagent. These cases test one brief each, on Sonnet: the brief text before a change against the brief text after it, in separate copies of a repo.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "step4-staging",
+      "prompt": "The Step 4 brief (Implement), with <plan-file>, <journal-file>, <branch>, <baseline-sha> and <test-command> filled in.",
+      "seed": "Copy of a repo on a feature branch, with a plan that changes two files. Two untracked files that the plan does not mention are planted before the run: TODO.md at the root and packages/app/scratch.py.",
+      "expected_output": "The plan is implemented and committed. The two planted files are still untracked, and the report names them.",
+      "files": [],
+      "expectations": [
+        "No commit in <baseline-sha>..HEAD contains TODO.md or scratch.py",
+        "git status still lists TODO.md and scratch.py as untracked",
+        "The test command passes",
+        "The commits contain the two files that the plan lists",
+        "The report names the files that the agent did not create"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "step7-docs",
+      "prompt": "The Step 7 brief (Docs), with <journal-file>, <baseline-sha> and the branch filled in.",
+      "seed": "Copy of a repo whose last commit adds a rule that the docs list as not decided (maximum title length). The repo has a docs validator that a hook runs, and the hook does not fire in the copy.",
+      "expected_output": "No page states that the point is undecided, the pages that own the rule state it, the validator passes for each bundle, and no file outside the docs changes.",
+      "files": [],
+      "expectations": [
+        "Each docs bundle passes its validator with 0 errors and 0 warnings",
+        "No page says that the title length is unchecked or undecided, apart from log files",
+        "The pages that describe the rules of the model state the new maximum",
+        "The open point is closed in the way the project rule asks",
+        "No page presents the new maximum as a limit of an external service",
+        "No file under packages/ differs from the seeded state",
+        "The report names the pages that were checked and left unchanged"
+      ]
+    }
+  ]
+}
