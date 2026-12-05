@@ -8,6 +8,8 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 interval=${PBS_POLL_SECONDS:-60}
 command -v gh >/dev/null && command -v jq >/dev/null || exit 0
+# No remote: Step 10 merges locally and opens no PR.
+[ -n "$(git remote 2>/dev/null)" ] || exit 0
 
 # Wait until a run on this branch has a Step 10 section, meaning the PR exists.
 while :; do
@@ -22,9 +24,14 @@ pr=$(gh pr view --json number,url --jq '"#\(.number) \(.url)"' 2>/dev/null) || {
 }
 
 prev=""
+empty=0
 while :; do
   cur=$(gh pr checks --json name,bucket,link \
     --jq 'sort_by(.name)[] | "\(.bucket)\t\(.name)\t\(.link)"' 2>/dev/null) || cur=""
+  if [ -z "$cur" ] && [ -z "$prev" ]; then
+    empty=$((empty + 1))
+    [ "$empty" -lt 10 ] || { echo "PR $pr: no CI checks reported; not watching CI."; exit 0; }
+  fi
   if [ -n "$cur" ] && [ "$cur" != "$prev" ]; then
     while IFS=$'\t' read -r bucket name link; do
       grep -qxF "$bucket"$'\t'"$name"$'\t'"$link" <<<"$prev" && continue

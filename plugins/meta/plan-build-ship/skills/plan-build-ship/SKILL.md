@@ -51,11 +51,12 @@ as its record and lets an interrupted run resume.
    `Codebase notes`.
 6. `<journal-file>` already exists:
    - It has a `## Step 10 — Deliver` section → this change already shipped. Ask
-     with `AskUserQuestion`: stop, or start fresh (delete the folder's files).
+     with `AskUserQuestion`: stop, or start fresh (delete the folder's files,
+     including `.deliver-approved`).
    - Otherwise a previous run was interrupted. Ask: resume (`<plan-file>` is
      `<change-dir>/plan.md`; take `<baseline-sha>` and `<test-command>` from the
      journal header; continue after its last `## Step` section) or start fresh
-     (delete the folder's files).
+     (delete the folder's files, including `.deliver-approved`).
 7. `effort=<level>` in the arguments → review-effort override
    (`low|medium|high|xhigh|max`). Never pick `xhigh`/`max` yourself.
 
@@ -269,8 +270,8 @@ URL, merge result (or the commands to run), and the `<change-dir>` path.
 - Never push before the Step 10 confirmation, and never merge before Step 10.
   While `<journal-file>` exists without a Step 10 section, the plugin's hook
   denies `git push` without `.deliver-approved`, force pushes, `git add -A`,
-  `.` or a directory, staging `<change-dir>`, `git commit -a`, merges without
-  `--ff-only` and rebases. A denial quotes the rule: follow it, never work
+  `.` or a directory, staging `<change-dir>`, `git commit -a`, merges and pulls
+  without `--ff-only` and rebases. A denial quotes the rule: follow it, never work
   around it.
 - The lead edits files only in Steps 1-2 (plan file), Step 3 (`.gitignore`,
   only the `.claude/changes/` line), Step 6 (review fixes),

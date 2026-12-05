@@ -17,6 +17,7 @@ die() { echo "make-eval-copy: $*" >&2; exit 2; }
 
 gate() {
   local dest=$1 skill=$2 n
+  git -C "$dest" rev-parse --git-dir >/dev/null 2>&1 || die "$dest is not a git repo"
   n=$(git -C "$dest" log -p --all | grep -c -F -- "$skill" || true)
   if [ "$n" -ne 0 ]; then
     echo "GATE FAIL: $n history lines name $skill. Files that still name it:"
@@ -45,9 +46,11 @@ case "${1:-}" in
     repo=$2 dest=$3 mode=$4 skill=$5 ref=${6:-HEAD}
     case "$mode" in with | without) ;; *) die "mode must be with or without" ;; esac
     [ ! -e "$dest" ] || die "$dest already exists"
+    sha=$(git -C "$repo" rev-parse --verify -q "$ref^{commit}") || die "$ref is not a commit in $repo"
     git clone -q --no-local "$repo" "$dest"
+    dest=$(cd "$dest" && pwd)
     cd "$dest"
-    git checkout -q --detach "$ref"
+    git checkout -q --detach "$sha"
     git checkout -q --orphan clean
     [ "$mode" = without ] && scrub "$skill"
     git add -A
@@ -57,8 +60,12 @@ case "${1:-}" in
     git reflog expire --expire=now --all
     git gc -q --prune=now
     echo "copy: $dest ($mode $skill, from $ref)"
-    if [ "$mode" = without ]; then gate "$dest" "$skill"; fi
-    echo "Next: commit the eval seed, then run: $0 gate $dest $skill"
+    if [ "$mode" = without ]; then
+      gate "$dest" "$skill"
+      echo "Next: commit the eval seed, then run: $0 gate $dest $skill"
+    else
+      echo "Next: commit the eval seed."
+    fi
     ;;
   gate)
     [ $# -eq 3 ] || die "usage: gate <dest> <skill-name>"

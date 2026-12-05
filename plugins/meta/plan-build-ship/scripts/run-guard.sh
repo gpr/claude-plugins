@@ -43,11 +43,13 @@ while IFS= read -r seg; do
   done
   sub="${w[$i]:-}"
   args=("${w[@]:$((i + 1))}")
+  # Bash 3.2 (macOS /bin/bash) treats "${args[@]}" on an empty array as unset under set -u.
+  [ "${#args[@]}" -gt 0 ] || args=("")
   case "$sub" in
     push)
       for a in "${args[@]}"; do
         case "$a" in
-          -f | --force | --force-with-lease* | --force-if-includes | +*)
+          -f | --force | --force-with-lease* | --force-if-includes | +* | -f* | -[!-]*f*)
             deny "force push is never part of a run. Guardrail: never push before the Step 10 confirmation." ;;
         esac
       done
@@ -57,10 +59,11 @@ while IFS= read -r seg; do
     add)
       for a in "${args[@]}"; do
         case "$a" in
-          -A | --all | -u | --update | . | ./ | :/ | '*' | -p | --patch | -i | --interactive)
+          -A | --all | -u | --update | . | ./ | :/ | '*' | -p | --patch | -i | --interactive | -[Aupi]* | -[!-]*[Aupi]*)
             deny "git add with $a. Stage by explicit file path and read git status --short first." ;;
           -*) continue ;;
         esac
+        [ -n "$a" ] || continue
         [[ $a == /* ]] && p="$a" || p="$dir/$a"
         [ -d "$p" ] && deny "git add of a directory ($a). Stage by explicit file path."
         case "$p" in
@@ -71,8 +74,7 @@ while IFS= read -r seg; do
     commit)
       for a in "${args[@]}"; do
         case "$a" in
-          --*) [ "$a" = --all ] || continue ;;&
-          --all | -*a*)
+          --all | -a* | -[!-]*a*)
             deny "git commit $a stages every tracked change. Stage by explicit file path, then commit." ;;
         esac
       done
@@ -83,6 +85,13 @@ while IFS= read -r seg; do
         case "$a" in --ff-only | --abort | --quit) ff=1 ;; esac
       done
       [ "$ff" = 1 ] || deny "git merge without --ff-only. Step 10 merges with --ff-only and stops if it fails."
+      ;;
+    pull)
+      ff=0
+      for a in "${args[@]}"; do
+        case "$a" in --ff-only) ff=1 ;; esac
+      done
+      [ "$ff" = 1 ] || deny "git pull without --ff-only merges or rebases. Step 10 merges with --ff-only and stops if it fails."
       ;;
     rebase)
       deny "git rebase is not part of a run. Step 10 stops when --ff-only fails."
