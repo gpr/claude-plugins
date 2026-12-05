@@ -39,7 +39,8 @@ Full documentation (tutorials, how-to guides, reference, explanation): [docs/ind
 
 Install it at **project** scope in the repos that use the workflow: the guard applies
 wherever the plugin is enabled, and at user scope it would block hand edits to `specs/`
-and `adrs/` in every repo, and make every session's main conversation the lead.
+and `adrs/` in every repo. The lead section is only added where `.claude/sdd.json` exists;
+in a repo without it, `/sdd:change` sets sdd up.
 
 Requires Python 3.9+ on PATH (for `tools/sdd.py`, no dependencies).
 
@@ -154,8 +155,8 @@ Needs a git remote named `origin` with `.claude/sdd.json` committed on the base 
 remote's default branch), `branch_prefix` (`sdd/`), `worktree_dir` (`.claude/worktrees`).
 
 ## The mod
-- **Lead role.** A `prompt.compose` hook appends an `sdd:lead` section to the main
-  conversation's system prompt: change requests go through `sdd:change`, questions are
+- **Lead role.** In a repo with `.claude/sdd.json`, a `prompt.compose` hook appends an
+  `sdd:lead` section to the main conversation's system prompt: change requests go through `sdd:change`, questions are
   answered directly. Claude Code's default system prompt stays as it is.
 - **Guard, in-process.** Every Edit/Write/MultiEdit/NotebookEdit/Bash call is checked
   against the calling agent, identified by the call's `agentId`:

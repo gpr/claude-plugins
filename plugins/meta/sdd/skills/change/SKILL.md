@@ -1,6 +1,6 @@
 ---
 name: change
-description: Lead workflow for any request to change the codebase, and to adopt (write down) an existing area as a spec - triage, capabilities, invariants and ADRs, contract (TypeSpec API, CLI, UI mockup), user gate, plan, test-first implementation, verification, spec sync. Use for every feature, behavior change, or bug fix request, and when the user types /sdd:change.
+description: Lead workflow for any request to change the codebase, and to adopt (write down) an existing area as a spec - triage, capabilities, invariants and ADRs, contract (TypeSpec API, CLI, UI mockup), user gate, plan, test-first implementation, verification, spec sync. Use for every feature, behavior change, or bug fix request in a repo with `.claude/sdd.json`, and when the user types /sdd:change (which also sets sdd up in a new repo).
 argument-hint: <what you want changed> | resume <change-id> | adopt <area>
 ---
 

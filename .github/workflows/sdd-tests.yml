@@ -1,0 +1,39 @@
+name: sdd-tests
+
+# The sdd plugin's Python suite (tools/sdd.py, ~200 black-box tests in throwaway git repos).
+# Its TypeScript tests (`claude plugin test plugins/meta/sdd`) still run by hand.
+on:
+  pull_request:
+    paths:
+      - plugins/meta/sdd/**
+      - .github/workflows/sdd-tests.yml
+  push:
+    branches: [main]
+    paths:
+      - plugins/meta/sdd/**
+      - .github/workflows/sdd-tests.yml
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # sdd.py supports Python 3.9+. setup-python has no 3.9 build for the current
+      # ubuntu-latest, so uv fetches a standalone 3.9 for the oldest-version run.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install uv
+      # the tests commit in scratch repos; some cases rely on a global identity
+      - run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+          git config --global init.defaultBranch main
+      - name: Unit tests (Python 3.9)
+        run: uv run --no-project --python 3.9 python -m unittest discover -s plugins/meta/sdd/tests -p 'test_*.py'
+      - name: Unit tests (Python 3.13)
+        run: python -m unittest discover -s plugins/meta/sdd/tests -p 'test_*.py'
