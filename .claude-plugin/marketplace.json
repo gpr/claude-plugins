@@ -74,9 +74,9 @@
     },
     {
       "name": "plan-build-ship",
-      "source": "./plugins/dev/plan-build-ship",
+      "source": "./plugins/meta/plan-build-ship",
       "description": "Runs a change from idea to draft PR: plan mode with clarifying questions, Opus plan review, Sonnet implementation with tests, simplify, code review with fixes, docs update, verify, learnings into CLAUDE.md or memory, then a draft PR.",
-      "category": "dev"
+      "category": "meta"
     }
   ]
 }

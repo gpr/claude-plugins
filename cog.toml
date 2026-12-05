@@ -45,4 +45,4 @@ diataxis = { path = "plugins/meta/diataxis", changelog_path = "plugins/meta/diat
 code-outline = { path = "plugins/meta/code-outline", changelog_path = "plugins/meta/code-outline/CHANGELOG.md" }
 sdd = { path = "plugins/meta/sdd", changelog_path = "plugins/meta/sdd/CHANGELOG.md" }
 branch-usage = { path = "plugins/meta/branch-usage", changelog_path = "plugins/meta/branch-usage/CHANGELOG.md" }
-plan-build-ship = { path = "plugins/dev/plan-build-ship", changelog_path = "plugins/dev/plan-build-ship/CHANGELOG.md" }
+plan-build-ship = { path = "plugins/meta/plan-build-ship", changelog_path = "plugins/meta/plan-build-ship/CHANGELOG.md" }
