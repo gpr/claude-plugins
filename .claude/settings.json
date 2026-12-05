@@ -20,14 +20,11 @@
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
       "source": { "source": "github", "repo": "anthropics/claude-plugins-official" }
-    },
-    "gpr-plugins": {
-      "source": { "source": "github", "repo": "gpr/claude-plugins" }
     }
   },
   "enabledPlugins": {
     "plugin-dev@claude-plugins-official": true,
-    "plugin-auditor@gpr-plugins": true
+    "skill-creator@claude-plugins-official": true
   },
   "hooks": {
     "PostToolUse": [

@@ -61,7 +61,7 @@ After any plugin change, run:
 1. `jq . .claude-plugin/plugin.json hooks/hooks.json monitors/monitors.json .mcp.json 2>/dev/null` — JSON syntax (skip files that don't exist)
 2. `shellcheck scripts/*.sh` — shell scripts (if any)
 3. `@agent-plugin-dev:plugin-validator` — manifest + component wiring
-4. `/plugin-auditor:audit-plugin <plugin-path>` — prompt-engineering and doc-alignment audit
+4. `@agent-plugin-dev:skill-reviewer` on each new or changed skill — description, triggers and body quality. To measure a skill's behavior, use the official `skill-creator` plugin's evals
 
 Use `${CLAUDE_PLUGIN_ROOT}` for all script paths in hooks/MCP config. Never hardcode absolute paths.
 

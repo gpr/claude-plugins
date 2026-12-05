@@ -19,12 +19,6 @@
       "category": "backend"
     },
     {
-      "name": "plugin-auditor",
-      "source": "./plugins/meta/plugin-auditor",
-      "description": "Read-only auditor: fans out four parallel subagents to score skills, agents, hooks, and monitors against live docs, writes a prioritised plan to <plugin>/.claude/reviews/, and proposes bold new components. Never edits plugin files.",
-      "category": "meta"
-    },
-    {
       "name": "react-vite-stack",
       "source": "./plugins/frontend/react-vite-stack",
       "description": "Opinionated stack: pnpm + Vite + React + TS + TanStack (Router/Query/Form) + Zod + Zustand + shadcn/ui + Tailwind + Clerk + Vitest/RTL + Playwright",
