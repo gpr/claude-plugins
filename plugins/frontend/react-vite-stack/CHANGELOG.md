@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## react-vite-stack-2.0.0 - 2026-12-05
+#### Miscellaneous Chores
+- <span style="background-color: #d73a49; color: white; padding: 2px 6px; border-radius: 3px; font-weight: bold; font-size: 0.85em;">BREAKING</span>remove the plugin-auditor plugin in favor of official plugins - (229d4e3) - Claude, *Claude Opus 5.5*
+
+- - -
+
 ## react-vite-stack-1.1.1 - 2026-10-24
 #### Bug Fixes
 - align plugin instructions with Opus 5.5 prompting guide (#27) - (fe5dee0) - Grégory R.
