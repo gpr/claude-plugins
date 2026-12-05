@@ -1,0 +1,1 @@
+../../plugins/meta/plugin-auditor/agents/plugin-ideator.md
