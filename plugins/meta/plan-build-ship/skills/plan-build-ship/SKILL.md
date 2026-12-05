@@ -25,43 +25,38 @@ carries `<plan-file>`, `<journal-file>`, `<branch>`, `<baseline-sha>` and
 All run files live in `<change-dir>` = `<Repo root>/.claude/changes/<branch-slug>/`
 (`<branch-slug>`: `<branch>` with `/` replaced by `-`): `plan.md`,
 `journal.md` (`<journal-file>`) and `pr-body.md`. `.claude/changes/` must be
-git-ignored (Preflight 6 checks, Step 3 fixes); the folder stays after the run
+git-ignored (Preflight 5 checks, Step 3 fixes); the folder stays after the run
 as its record and lets an interrupted run resume.
 
 ## Preflight
 
-1. `<Repo root>/.claude/sdd.json` exists → the repo runs the sdd workflow,
-   whose lead routes every behavior change to `/sdd:change`. Stop before any
-   question or git command and tell the user to use `/sdd:change` instead.
-   Why: two pipelines in one session would fight over branches, commits and
-   the guard on `specs/`.
-2. Empty <intent> → ask what to build with `AskUserQuestion`.
-3. Non-empty Repo status → ask: proceed, or stash first. Uncommitted work would
+1. Empty <intent> → ask what to build with `AskUserQuestion`.
+2. Non-empty Repo status → ask: proceed, or stash first. Uncommitted work would
    leak into the pipeline's commits.
-4. Empty Baseline SHA → the pipeline diffs against a base commit:
+3. Empty Baseline SHA → the pipeline diffs against a base commit:
    - Not a git repo → stop and say why.
    - Repo with no commits → `AskUserQuestion`: create
      `git commit --allow-empty -m "chore: initial commit"` (Recommended) or
      stop. On yes, run it and use the new SHA as `<baseline-sha>`.
    Otherwise `<baseline-sha>` is Baseline SHA.
-5. Current branch equals Default branch minus its `origin/` prefix, or is
+4. Current branch equals Default branch minus its `origin/` prefix, or is
    empty (detached HEAD) → create a feature branch. Name it by the branch
    convention in CLAUDE.md or `CONTRIBUTING.md` when one exists. Otherwise: an
    issue key in the <intent> (for example `PROJ-123`) → `<key>-<slug>`; no key
    → `<slug>`, named after the change.
    Record the working branch as `<branch>`.
-6. `git check-ignore -q <change-dir>/journal.md` (works before the folder
+5. `git check-ignore -q <change-dir>/journal.md` (works before the folder
    exists; read-only, so it is safe in plan mode). Not ignored → set
    `<needs-ignore>` and go on; Step 3 adds the rule. Note it in the plan's
    `Codebase notes`.
-7. `<journal-file>` already exists:
+6. `<journal-file>` already exists:
    - It has a `## Step 10 — Deliver` section → this change already shipped. Ask
      with `AskUserQuestion`: stop, or start fresh (delete the folder's files).
    - Otherwise a previous run was interrupted. Ask: resume (`<plan-file>` is
      `<change-dir>/plan.md`; take `<baseline-sha>` and `<test-command>` from the
      journal header; continue after its last `## Step` section) or start fresh
      (delete the folder's files).
-8. `effort=<level>` in the arguments → review-effort override
+7. `effort=<level>` in the arguments → review-effort override
    (`low|medium|high|xhigh|max`). Never pick `xhigh`/`max` yourself.
 
 ## Journal
