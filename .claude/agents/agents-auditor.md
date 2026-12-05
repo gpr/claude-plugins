@@ -1,1 +1,0 @@
-../../plugins/meta/plugin-auditor/agents/agents-auditor.md
