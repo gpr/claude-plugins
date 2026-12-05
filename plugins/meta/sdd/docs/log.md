@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-05
+
+**Update** The lead section is added only in a repo with `.claude/sdd.json` (in the session's cwd or project root). Elsewhere the main conversation stays plain and `/sdd:change` runs the first-use setup. The `change` skill's description says the same. Updated: lead-as-main-conversation, install-and-configure, README, `skills/change`.
+
 ## 2026-11-24
 
 **Update** Release rules. Every commit type touching a plugin now releases a patch (only `feat` bumps minor), so contributing/testing no longer says other types do not release. Updated: contributing/testing.
