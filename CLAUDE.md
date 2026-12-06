@@ -111,3 +111,4 @@ Every `*.md`, `hooks.json`, `monitors.json`, and `*.sh` file in `plugins/` is **
 
 - `cp`, `git checkout`, and direct file writes outside `Edit`/`Write` typically fail with "Operation not permitted" — re-run with `dangerouslyDisableSandbox: true`.
 - `$TMPDIR` is not stable across Bash invocations in sandbox mode. Don't snapshot state to a temp file in one call and read it from another.
+- Inside a Claude Code session (cloud threads included), `claude plugin test` says "hooks modules are turned off here": the session exports `CLAUDE_CODE_MCP_SERVE_CHILD` to its child processes. Run `env -u CLAUDE_CODE_MCP_SERVE_CHILD claude plugin test <plugin-dir>`.
