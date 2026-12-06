@@ -1,7 +1,7 @@
 name: sdd-tests
 
-# The sdd plugin's Python suite (tools/sdd.py, ~200 black-box tests in throwaway git repos).
-# Its TypeScript tests (`claude plugin test plugins/meta/sdd`) still run by hand.
+# The sdd plugin's test suites: Python (tools/sdd.py, ~200 black-box tests in throwaway
+# git repos) and TypeScript (guard, phase logic and mod, run by `claude plugin test`).
 on:
   pull_request:
     paths:
@@ -37,3 +37,17 @@ jobs:
         run: uv run --no-project --python 3.9 python -m unittest discover -s plugins/meta/sdd/tests -p 'test_*.py'
       - name: Unit tests (Python 3.13)
         run: python -m unittest discover -s plugins/meta/sdd/tests -p 'test_*.py'
+
+  typescript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # pinned: the hooks-module test API is new; bump deliberately
+      - run: npm install -g @anthropic-ai/claude-code@2.1.337
+      # needs no login: the tests run the mod against mocked engine events
+      - name: Guard, phase and mod tests
+        run: claude plugin test plugins/meta/sdd
