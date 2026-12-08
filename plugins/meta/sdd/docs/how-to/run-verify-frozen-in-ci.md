@@ -4,7 +4,7 @@ title: Run verify-frozen and check in CI
 description: Fail a pull request when its frozen acceptance tests were modified or its traceability is broken.
 tags: [sdd, how-to, ci, freeze]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../README.md
 generated:
   by: claude-code
@@ -15,7 +15,7 @@ generated:
 
 The guard's Bash check is a heuristic. Hashing the acceptance dir in CI catches any change to it (a test, a helper, a new `conftest.py`), however it was made.
 
-1. Vendor or fetch `sdd.py`. It is a single file with no dependencies. Pin a release tag of the plugin, e.g. copy `plugins/meta/sdd/tools/sdd.py` from tag `sdd-<version>` into `tools/sdd.py`.
+1. Vendor or fetch the sdd CLI: `tools/sdd.ts` and the engine it loads, `tools/sdd-engine.ts`. Two files, no dependencies, run by Node 22.18+ as they are. Pin a release tag of the plugin, e.g. copy both from `plugins/meta/sdd/tools/` at tag `sdd-<version>` into `tools/`. `check` and `verify-frozen` need nothing else (the templates are only read by commands that create files).
 
 2. Add a job that runs, for every open change in the PR:
 
@@ -29,8 +29,8 @@ The guard's Bash check is a heuristic. Hashing the acceptance dir in CI catches 
        steps:
          - uses: actions/checkout@v4
            with: { fetch-depth: 0 }   # verify-frozen compares with origin/<base> and the freeze commit
-         - uses: actions/setup-python@v5
-           with: { python-version: '3.12' }
+         - uses: actions/setup-node@v4
+           with: { node-version: '24' }   # runs the TypeScript files directly (22.18+)
          - name: verify frozen tests and traceability
            run: |
              set -e
@@ -38,8 +38,8 @@ The guard's Bash check is a heuristic. Hashing the acceptance dir in CI catches 
                id=$(basename "$d")
                [ "$id" = archive ] && continue
                [ -f "$d/intent.md" ] || continue
-               if [ -f "$d/frozen.json" ]; then python3 tools/sdd.py verify-frozen "$id"; fi
-               python3 tools/sdd.py check "$id"
+               if [ -f "$d/frozen.json" ]; then node tools/sdd.ts verify-frozen "$id"; fi
+               node tools/sdd.ts check "$id"
              done
    ```
 

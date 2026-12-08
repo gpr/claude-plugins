@@ -4,7 +4,7 @@ title: Adopt sdd in an existing repository
 description: Start the sdd workflow in a repository that already has code, tests and ADRs - survey, point the config at what exists, write current behavior down as Baseline criteria, as you touch it or per area with adopt.
 tags: [sdd, how-to, brownfield, baseline, adopt, init]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../skills/change/SKILL.md
   - resource: ../../skills/formats/SKILL.md
   - resource: ../../skills/discover/SKILL.md
@@ -24,7 +24,7 @@ In an existing repository `specs/` starts empty while the code already does a lo
 Ask Claude for the first change. The lead runs the survey, finds out how your tests run, and asks you where things go. To do it yourself:
 
 ```
-python3 <plugin>/tools/sdd.py init --survey
+node <plugin>/tools/sdd.ts init --survey
 ```
 
 ```
@@ -35,7 +35,7 @@ survey only, nothing written; then: init [key=value ...] (specs_dir, changes_dir
 Then initialise with the values for your repository:
 
 ```
-python3 <plugin>/tools/sdd.py init adr_dir=docs/sdd-adrs "acceptance_cmd=pytest -q {files}" "unit_cmd=pytest -q tests"
+node <plugin>/tools/sdd.ts init adr_dir=docs/sdd-adrs "acceptance_cmd=pytest -q {files}" "unit_cmd=pytest -q tests"
 ```
 
 ```

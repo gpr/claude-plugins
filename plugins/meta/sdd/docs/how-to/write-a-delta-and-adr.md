@@ -5,7 +5,7 @@ description: Add a capability or an invariant, add, modify or retire acceptance 
 tags: [sdd, how-to, delta, capability, invariant, adr, spec]
 sources:
   - resource: ../../skills/formats/SKILL.md
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../agents/spec-author.md
 generated:
   by: claude-code

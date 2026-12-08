@@ -4,7 +4,7 @@ title: Make a change depend on another
 description: Declare, inspect and clear the changes a change requires, and unblock it once they merge.
 tags: [sdd, how-to, dependencies, requires]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../skills/change/SKILL.md
 generated:
   by: claude-code

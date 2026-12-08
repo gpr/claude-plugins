@@ -4,7 +4,7 @@ title: Context bundles
 description: Why each agent receives a computed, minimal slice of the change instead of whole files or the lead's conversation, and what each slice contains.
 tags: [sdd, explanation, context, tokens]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../skills/change/SKILL.md
 generated:
   by: claude-code

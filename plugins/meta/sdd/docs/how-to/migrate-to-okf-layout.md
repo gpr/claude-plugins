@@ -4,7 +4,7 @@ title: Migrate to Capability and Invariant concepts
 description: Move a project from the old REQ/INV block specs and ADR-NNNN files to Capability, Invariant and ADR concepts, by hand, once, on the base branch.
 tags: [sdd, how-to, migration, okf, bundle, capability, invariant, adr]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../hooks/guard.ts
   - resource: ../../skills/formats/SKILL.md
 generated:
@@ -41,8 +41,8 @@ For each `adr/ADR-NNNN-<slug>.md`: rename it `adrs/NNNN_<slug>.md` (dashes in th
 ## 4. Regenerate and check
 
 ```
-python3 <plugin>/tools/sdd.py bundle specs --fix
-python3 <plugin>/tools/sdd.py bundle adrs --fix
+node <plugin>/tools/sdd.ts bundle specs --fix
+node <plugin>/tools/sdd.ts bundle adrs --fix
 ```
 
 `--fix` regenerates every `index.md` in the okf format, adds a date group to a log that has none, sorts criteria and rewrites plain-string `sources`. Fix by hand what stays an ERROR, until both print `OK`. If `okf` is installed, `okf validate specs` and `okf validate adrs` should pass too. Commit and push.

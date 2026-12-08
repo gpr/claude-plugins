@@ -4,7 +4,7 @@ title: OKF bundles
 description: The OKF v0.2 layout of specs/, adrs/ and each change, the index and log formats, the checks of sdd bundle and which ones --fix repairs, and what happens to the old REQ/INV format.
 tags: [sdd, reference, okf, bundle, specs, capabilities, invariants, adrs]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../hooks/guard.ts
   - resource: ../../hooks/register.tsx
   - resource: ../../skills/formats/SKILL.md
@@ -16,7 +16,7 @@ generated:
 
 # OKF bundles
 
-`specs/`, `adrs/` and each open change `changes/<id>/` are [OKF v0.2](https://docs.rs/okf) bundles: a root `index.md` declaring `okf_version: "0.2"`, a `log.md`, one Markdown file per concept with a `type` in its front matter. `sdd.py` writes the indexes and the logs; nobody edits them. The `bundle` subcommand ([sdd subcommands](cli.md#checks-and-context)) and the `mcp__sdd__bundle` tool ([roles](sdd-tool-roles.md#the-bundle-tool)) validate and repair them. Synced bundles pass `okf validate`.
+`specs/`, `adrs/` and each open change `changes/<id>/` are [OKF v0.2](https://docs.rs/okf) bundles: a root `index.md` declaring `okf_version: "0.2"`, a `log.md`, one Markdown file per concept with a `type` in its front matter. `sdd-engine.ts` writes the indexes and the logs; nobody edits them. The `bundle` subcommand ([sdd subcommands](cli.md#checks-and-context)) and the `mcp__sdd__bundle` tool ([roles](sdd-tool-roles.md#the-bundle-tool)) validate and repair them. Synced bundles pass `okf validate`.
 
 ## Layout
 

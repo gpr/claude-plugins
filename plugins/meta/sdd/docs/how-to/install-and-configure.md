@@ -5,7 +5,7 @@ description: Install the plugin at project scope, initialise the workflow folder
 tags: [sdd, how-to, install, configuration]
 sources:
   - resource: ../../README.md
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
 generated:
   by: claude-code
   at: 2026-10-18T00:00:00Z
@@ -13,7 +13,7 @@ generated:
 
 # Install and configure sdd in a repository
 
-**Before you start:** Python 3.9+ as `python3`, a git remote named `origin`, and `gh` authenticated if you want PRs opened for you.
+**Before you start:** a git remote named `origin`, and `gh` authenticated if you want PRs opened for you.
 
 1. Add the marketplace and install at **project** scope, from the repository:
 
@@ -27,7 +27,7 @@ generated:
 2. Initialise. In a repository that already has code, tests or ADRs, follow [Adopt sdd in an existing repository](adopt-an-existing-repo.md) instead. Ask Claude to change something, or run `/sdd:change` with a request. The lead calls `sdd init` on first use. Or run it yourself:
 
    ```
-   python3 <plugin>/tools/sdd.py init
+   node <plugin>/tools/sdd.ts init
    ```
 
    ```

@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: File formats
-description: Exact syntax sdd.py parses - Capability and Invariant concepts, acceptance criteria, CapabilityDelta sections and base markers, intent and ADR front matter, contract files, task lines and acceptance test citations.
+description: Exact syntax sdd-engine.ts parses - Capability and Invariant concepts, acceptance criteria, CapabilityDelta sections and base markers, intent and ADR front matter, contract files, task lines and acceptance test citations.
 tags: [sdd, reference, formats, capability, invariant, adr, tasks]
 sources:
   - resource: ../../skills/formats/SKILL.md
@@ -15,7 +15,7 @@ sources:
   - resource: ../../skills/change/templates/contracts/api.tsp.tmpl
   - resource: ../../skills/change/templates/contracts/cli.md.tmpl
   - resource: ../../skills/change/templates/contracts/ui.html.tmpl
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
 generated:
   by: claude-code
   at: 2026-10-18T00:00:00Z
@@ -23,7 +23,7 @@ generated:
 
 # File formats
 
-The `sdd:formats` skill holds the writing rules and is preloaded into spec-author, planner and acceptance-tester. This page states what `sdd.py` actually parses. The Capability, Invariant and ADR formats are the concept templates of the lintel repository (`specs/.templates/`, `adrs/.templates/`), shipped in `skills/change/templates/` and copied into a repo by `sdd init`.
+The `sdd:formats` skill holds the writing rules and is preloaded into spec-author, planner and acceptance-tester. This page states what `sdd-engine.ts` actually parses. The Capability, Invariant and ADR formats are the concept templates of the lintel repository (`specs/.templates/`, `adrs/.templates/`), shipped in `skills/change/templates/` and copied into a repo by `sdd init`.
 
 ## Ids and citations
 

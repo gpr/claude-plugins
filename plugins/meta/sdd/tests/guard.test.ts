@@ -125,8 +125,10 @@ describe('bash', () => {
   test('redirect into an acceptance test is refused', () =>
     expect(bash('implementer', 'echo pass > tests/acceptance/test_a.py')).toBe('deny'))
   test('copying over source is fine', () => expect(bash('implementer', 'cp new.py src/app.py')).toBe('allow'))
-  test('running sdd.py directly is refused for subagents', () =>
-    expect(bash('planner', 'python3 /x/tools/sdd.py check c1')).toBe('deny'))
+  test('running sdd-engine.ts directly is refused for subagents', () =>
+    expect(bash('planner', 'python3 /x/tools/sdd-engine.ts check c1')).toBe('deny'))
+  test('running the TypeScript sdd CLI directly is refused for subagents', () =>
+    expect(bash('planner', 'node /x/tools/sdd.ts check c1')).toBe('deny'))
   test('the lead is not checked', () => expect(bash('lead', 'rm -rf specs')).toBe('allow'))
   test('verifier cannot write into changes', () => expect(bash('verifier', 'echo x >> changes/c2/tasks.md')).toBe('deny'))
   test('verifier cannot write source either', () => expect(bash('verifier', 'rm src/app.py')).toBe('deny'))
@@ -321,7 +323,7 @@ describe('bundle files stay generated', () => {
   })
 })
 
-describe('quoted statuses read as sdd.py reads them', () => {
+describe('quoted statuses read as sdd-engine.ts reads them', () => {
   test('frontStatus drops YAML quotes', () => {
     expect(frontStatus('---\nstatus: "stable"\n---\n')).toBe('stable')
     expect(frontStatus("---\nstatus: 'deprecated'\n---\n")).toBe('deprecated')
