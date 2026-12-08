@@ -1,0 +1,81 @@
+name: sdd-evals
+
+# End-to-end workflow evals of the sdd plugin, with and without the plugin (baseline arm).
+# They run real Claude sessions for up to an hour each, on the CLAUDE_CODE_OAUTH_TOKEN
+# account, so they never run on a plain push: add the `sdd-evals` label to a PR (or
+# `sdd-evals-smoke` for the two cheap should-not-fire cases, one run each), or start the
+# workflow by hand.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: Case name glob (empty = all cases)
+        required: false
+        default: ''
+      runs:
+        description: Runs per case and arm
+        required: false
+        default: '2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdd-evals-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'sdd-evals' || github.event.label.name == 'sdd-evals-smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install -g @anthropic-ai/claude-code@2.1.337
+      # Bash in eval runs needs Claude Code's OS sandbox: bubblewrap + socat, and Ubuntu's
+      # AppArmor must let bubblewrap create unprivileged user namespaces.
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap socat
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --ro-bind / / --unshare-all true
+      - run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+      - name: Run evals
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          CASES: ${{ inputs.cases }}
+          RUNS: ${{ inputs.runs || '2' }}
+          SMOKE: ${{ github.event.label.name == 'sdd-evals-smoke' }}
+        run: |
+          args=()
+          [ -n "$CASES" ] && args+=(--case "$CASES")
+          [ "$SMOKE" = true ] && { args+=(--tag should-not-fire); RUNS=1; }
+          claude plugin eval plugins/meta/sdd --trust-plugin --scaffold \
+            --allow-tools Bash Edit Write --no-publish --keep-temp \
+            --runs "$RUNS" --concurrency 3 --threshold 0 \
+            --json "$RUNNER_TEMP/aggregate-result.json" "${args[@]}"
+      - name: Collect traces
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/traces"
+          for t in /tmp/claude-eval-*/out/trace.jsonl; do
+            [ -f "$t" ] || continue
+            d=$(basename "$(dirname "$(dirname "$t")")")
+            cp "$t" "$RUNNER_TEMP/traces/$d.jsonl"
+            python3 plugins/meta/sdd/evals/trace-stats.py "$t" > "$RUNNER_TEMP/traces/$d.stats.txt" 2>&1 || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdd-eval-results
+          path: |
+            ${{ runner.temp }}/aggregate-result.json
+            ${{ runner.temp }}/traces/
+            plugins/meta/sdd/evals/results/
