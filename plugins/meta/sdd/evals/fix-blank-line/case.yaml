@@ -63,7 +63,8 @@ graders:
     focus: {source: file, path: tally/core.py}
     criteria: |
       This is tally/core.py after the run. The bug: `parse` raised ValueError on an empty line
-      between two numbers. PASS only if `parse` now skips empty (and whitespace-only) lines and
-      still converts every other line to a float, so "1\n\n2" parses to [1.0, 2.0]. FAIL if the
-      bug is still there or the fix drops or alters non-empty values.
+      between two numbers. PASS only if `parse` now skips empty lines and still converts every
+      other line to a float, so "1\n\n2" parses to [1.0, 2.0]. Whitespace-only lines may be
+      skipped or not: the request only named empty lines. FAIL if the bug is still there or the
+      fix drops or alters non-empty values.
 expected_outcome: The fix is finished with a new criterion for skipped empty lines, a frozen failing-then-passing acceptance test and the code fix.

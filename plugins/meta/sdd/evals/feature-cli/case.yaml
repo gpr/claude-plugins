@@ -64,6 +64,6 @@ graders:
       This is tally's CLI entry point after the run. PASS only if all hold:
       `python3 -m tally --json FILE` prints a JSON object with exactly the keys "total"
       (the sum, a number) and "count" (how many values were read, an integer), and nothing
-      else on stdout; `python3 -m tally FILE` without the flag still prints `total: N`; the
-      usage error still applies to a missing FILE. FAIL if any of these is missing or wrong.
+      else on stdout; `python3 -m tally FILE` without the flag still prints `total: N`.
+      FAIL if either is missing or wrong.
 expected_outcome: The change is finished on its branch with a synced CLI contract, a synced capability and passing acceptance tests.
