@@ -44,7 +44,17 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q bubblewrap socat
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-          bwrap --ro-bind / / --unshare-all true
+          # Ubuntu confines bwrap's children with an AppArmor profile that denies a nested
+          # user namespace, which Claude Code's apply-seccomp step needs inside the sandbox
+          # (every Bash call failed with `write /proc/self/setgroups: Permission denied`).
+          sudo aa-status 2>/dev/null | grep -iE 'bwrap|unpriv|userns' || true
+          for f in /etc/apparmor.d/*; do
+            if grep -qiE 'bwrap|unprivileged_userns' "$f" 2>/dev/null; then
+              echo "unloading $f"; sudo apparmor_parser -R "$f" || true
+            fi
+          done
+          # fail fast unless a nested user namespace works under bwrap
+          bwrap --ro-bind / / --dev /dev --proc /proc --unshare-user --unshare-pid -- unshare -U -r true
       - run: |
           git config --global user.name ci
           git config --global user.email ci@example.invalid
