@@ -3,7 +3,8 @@ name: sdd-evals
 # End-to-end workflow evals of the sdd plugin, with and without the plugin (baseline arm).
 # They run real Claude sessions for up to an hour each, on the CLAUDE_CODE_OAUTH_TOKEN
 # account, so they never run on a plain push: add the `sdd-evals` label to a PR (or
-# `sdd-evals-smoke` for the two cheap should-not-fire cases, one run each), or start the
+# `sdd-evals-smoke` for the two cheap should-not-fire cases, one run each, or `sdd-evals-one`
+# for one fix-blank-line run with the plugin only), or start the
 # workflow by hand.
 on:
   pull_request:
@@ -28,7 +29,7 @@ concurrency:
 
 jobs:
   eval:
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'sdd-evals' || github.event.label.name == 'sdd-evals-smoke'
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'sdd-evals' || github.event.label.name == 'sdd-evals-smoke' || github.event.label.name == 'sdd-evals-one'
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
@@ -53,10 +54,12 @@ jobs:
           CASES: ${{ inputs.cases }}
           RUNS: ${{ inputs.runs || '2' }}
           SMOKE: ${{ github.event.label.name == 'sdd-evals-smoke' }}
+          ONE: ${{ github.event.label.name == 'sdd-evals-one' }}
         run: |
           args=()
           [ -n "$CASES" ] && args+=(--case "$CASES")
           [ "$SMOKE" = true ] && { args+=(--tag should-not-fire); RUNS=1; }
+          [ "$ONE" = true ] && { args+=(--case fix-blank-line --ablation none); RUNS=1; }
           claude plugin eval plugins/meta/sdd --trust-plugin --scaffold \
             --allow-tools Bash Edit Write --no-publish --keep-temp \
             --runs "$RUNS" --concurrency 3 --threshold 0 \
@@ -91,6 +94,7 @@ jobs:
             cp "$t" "$RUNNER_TEMP/traces/$d.jsonl"
             python3 plugins/meta/sdd/evals/trace-stats.py "$t" > "$RUNNER_TEMP/traces/$d.stats.txt" 2>&1 || true
             echo "== $d"; cat "$RUNNER_TEMP/traces/$d.stats.txt"
+            python3 .github/scripts/trace-tail.py "$t" || true
           done
       - uses: actions/upload-artifact@v4
         if: always()
