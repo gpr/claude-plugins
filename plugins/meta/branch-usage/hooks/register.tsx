@@ -165,7 +165,9 @@ async function storeFor($: EngineInterface, repoRoot: string): Promise<string> {
  * Moves the usage that versions up to 0.2 kept in `<repo>/.claude/branch-usage`
  * into `store`, file by file, and removes each directory it empties. Where both
  * hold a file, the newer one stays: a session still on an older version may have
- * written the legacy copy after an earlier move.
+ * written the legacy copy after an earlier move. A branch's `.branch.json` is the
+ * exception: it pins where the branch started, so the store's copy, when there is
+ * one, wins. A file that fails to move is logged and left for the next process.
  */
 async function migrateLegacy($: EngineInterface, legacy: string, store: string): Promise<void> {
   if (!(await $.fs.exists(legacy))) return
@@ -175,16 +177,21 @@ async function migrateLegacy($: EngineInterface, legacy: string, store: string):
       if (entry.kind !== 'file') continue
       const from = `${legacy}/${branch.name}/${entry.name}`
       const to = `${store}/${branch.name}/${entry.name}`
-      const there = await $.fs.stat(to).catch(() => null)
-      if (there !== null && there.mtimeMs >= entry.mtimeMs) {
-        await $.fs.remove(from)
-        continue
+      try {
+        const there = await $.fs.stat(to).catch(() => null)
+        if (there !== null && (entry.name === META_FILE || there.mtimeMs >= entry.mtimeMs)) {
+          await $.fs.remove(from)
+          continue
+        }
+        // rename refuses across devices (EXDEV): the data folder and the repository may sit on different volumes.
+        await $.fs.rename(from, to).catch(async () => {
+          await $.fs.copy(from, to)
+          await $.fs.remove(from)
+        })
+      } catch (err) {
+        // Another process may be moving the same files: one already gone is done.
+        if (await $.fs.exists(from).catch(() => true)) $.ui.log(`branch-usage: could not move ${from}: ${String(err)}`)
       }
-      // rename refuses across devices (EXDEV): the data folder and the repository may sit on different volumes.
-      await $.fs.rename(from, to).catch(async () => {
-        await $.fs.copy(from, to)
-        await $.fs.remove(from)
-      })
     }
     await $.fs.remove(`${legacy}/${branch.name}`).catch(() => undefined)
   }

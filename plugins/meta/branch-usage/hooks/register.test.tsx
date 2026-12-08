@@ -219,3 +219,13 @@ test('usage left in the repository moves to the data folder, keeping the newer o
   ])
   expect(c.removed).toEqual([`${L}/feat/stale@local.json`, `${L}/feat`, `${L}/feat%2Fx`, L])
 })
+
+test("a branch's pin in the data folder outlives a newer legacy one", async ($, on) => {
+  const c = calls()
+  const legacy = { feat: { '.branch.json': 9 } }
+  const existing = { [`${STORE}/feat/.branch.json`]: 1 }
+  await start($, on, LEAD_ARGS, c, legacy, existing)
+  const L = '/r/.claude/branch-usage'
+  expect(c.moved).toEqual([])
+  expect(c.removed).toEqual([`${L}/feat/.branch.json`, `${L}/feat`, L])
+})

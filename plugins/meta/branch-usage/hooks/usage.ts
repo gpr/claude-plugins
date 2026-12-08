@@ -248,9 +248,28 @@ export const branchDirName = (branch: string): string => encodeURIComponent(bran
 /**
  * Directory name for a repository: its root path, percent-encoded so that two
  * paths never share a name (`/a-b` and `/a/b` stay apart, unlike the `-` that
- * `~/.claude/projects/` puts for every separator).
+ * `~/.claude/projects/` puts for every separator). A name past MAX_KEY keeps
+ * its start and ends with a hash of the whole: most file systems refuse a
+ * name over 255 bytes, which a deep or non-ASCII path reaches once encoded.
  */
-export const projectKey = (repoRoot: string): string => encodeURIComponent(repoRoot.replace(/[\\/]+$/, ''))
+export const projectKey = (repoRoot: string): string => {
+  const key = encodeURIComponent(repoRoot.replace(/[\\/]+$/, ''))
+  return key.length <= MAX_KEY ? key : `${key.slice(0, MAX_KEY - 18)}~${hash64(key)}`
+}
+
+const MAX_KEY = 200
+
+/** Two FNV-1a passes with distinct offsets, as 16 hex digits: enough to keep long keys apart. */
+const hash64 = (text: string): string => {
+  let a = 0x811c9dc5
+  let b = 0x01000193 ^ 0x9e3779b9
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    a = Math.imul(a ^ c, 0x01000193) >>> 0
+    b = Math.imul(b ^ c, 0x01000193 + 2) >>> 0
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0')
+}
 
 /** Where a repository's usage lives: under the plugin's data folder, in the Claude Code configuration directory. */
 export const projectDir = (dataDir: string, repoRoot: string): string =>

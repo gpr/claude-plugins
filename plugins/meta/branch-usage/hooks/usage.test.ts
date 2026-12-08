@@ -233,3 +233,12 @@ test('a repository gets one directory under the data folder, its root path kept 
   expect(projectKey('C:\\work\\repo')).toBe('C%3A%5Cwork%5Crepo')
   expect(projectDir('/cfg/plugins/data/bu/', '/r')).toBe('/cfg/plugins/data/bu/projects/%2Fr')
 })
+
+test('a repository path too long for one file name keeps its start and gains a hash', () => {
+  const deep = `/home/me/${'プロジェクト/'.repeat(12)}repo`
+  const key = projectKey(deep)
+  expect(key.length).toBeLessThanOrEqual(200)
+  expect(key.startsWith(encodeURIComponent('/home/me/'))).toBe(true)
+  expect(projectKey(`${deep}2`)).not.toBe(key)
+  expect(projectKey(deep)).toBe(key)
+})
