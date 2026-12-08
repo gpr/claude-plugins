@@ -332,7 +332,7 @@ const WRITE_COMMANDS = new Set(['tee', 'touch', 'cp', 'mv', 'rm', 'truncate', 'i
  */
 export function checkBash(cmd: string, role: Role, cfg: Cfg, bases: string[]): string | undefined {
   if (role === 'lead') return undefined
-  if (/tools\/sdd\.py/.test(cmd)) return 'call the `mcp__sdd__sdd` tool instead of running sdd.py.'
+  if (/tools\/sdd(?:-engine)?\.(?:py|ts)\b/.test(cmd)) return 'call the `mcp__sdd__sdd` tool instead of running the sdd tool from Bash.'
   const { specs_dir: S, changes_dir: C, adr_dir: A, acceptance_dir: T } = cfg
   const start = normalize(bases[0] ?? '/')
   let dir = start

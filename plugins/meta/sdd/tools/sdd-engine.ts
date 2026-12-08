@@ -360,7 +360,7 @@ export function pyRepr(v: unknown): string {
 
 export async function sha256Hex(data: string | Uint8Array): Promise<string> {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data
-  const buf = await crypto.subtle.digest('SHA-256', bytes as BufferSource)
+  const buf = await crypto.subtle.digest('SHA-256', new Uint8Array(bytes))
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
@@ -1644,7 +1644,7 @@ export class Engine {
   /** `read_text(errors="ignore")`: undecodable bytes dropped. */
   async readLoose(p: string): Promise<string> {
     const bytes = await this.host.readBytes(p)
-    return new TextDecoder('utf-8', { fatal: false }).decode(bytes).replace(/\ufffd/g, '')
+    return new TextDecoder().decode(bytes).replace(/\ufffd/g, '')
   }
 
   write(p: string, text: string): Promise<void> {

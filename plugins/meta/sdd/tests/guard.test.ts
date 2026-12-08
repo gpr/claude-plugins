@@ -127,6 +127,8 @@ describe('bash', () => {
   test('copying over source is fine', () => expect(bash('implementer', 'cp new.py src/app.py')).toBe('allow'))
   test('running sdd.py directly is refused for subagents', () =>
     expect(bash('planner', 'python3 /x/tools/sdd.py check c1')).toBe('deny'))
+  test('running the TypeScript sdd CLI directly is refused for subagents', () =>
+    expect(bash('planner', 'node /x/tools/sdd.ts check c1')).toBe('deny'))
   test('the lead is not checked', () => expect(bash('lead', 'rm -rf specs')).toBe('allow'))
   test('verifier cannot write into changes', () => expect(bash('verifier', 'echo x >> changes/c2/tasks.md')).toBe('deny'))
   test('verifier cannot write source either', () => expect(bash('verifier', 'rm src/app.py')).toBe('deny'))

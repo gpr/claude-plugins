@@ -16,6 +16,7 @@ import {
   WRITE_TOOLS,
 } from './guard'
 import type { Cfg, EditInput, Lookup, Role } from './guard'
+import { runSdd } from './host'
 import { activeOf, byActivity, byStatus, infoOf, labelOf, phaseOf, phasesOf, stepOf } from './phase'
 
 type $ = EngineInterface
@@ -37,7 +38,7 @@ const expanded = atom({ plugin: 'sdd', key: 'expanded' } as const, [])
 
 const MUTATING = new Set(['init', 'new', 'set-status', 'delta-new', 'delta-stub', 'contract-stub', 'adr-new', 'adr-accept', 'freeze', 'sync', 'start', 'checkpoint', 'set-pr', 'requires', 'resume', 'finish', 'bundle'])
 
-const TOOL_DESCRIPTION = `Runs the spec-driven workflow tool (sdd.py) in the project. Pass the subcommand and its arguments as \`args\`, e.g. ["check", "add-login"].
+const TOOL_DESCRIPTION = `Runs the spec-driven workflow tool (sdd) in the project. Pass the subcommand and its arguments as \`args\`, e.g. ["check", "add-login"].
 Subcommands: init [--survey] [key=value ...] | config | status [<change>] | new <change> --title T | set-status <change> <draft|approved|implementing|verified|archived> | delta-new <change> <capabilities/<id>|invariants/<id>> [--title T] | delta-stub <change> <capabilities/<id>#AC-NN [--retire] | capabilities/<id> --section <Title|Description|Intent|Scope|Invariants|Decisions|Verification> | capabilities/<id> --deprecate | invariants/<id> [--deprecate]> | contract-stub <change> <api/<name>.tsp|cli/<name>.md|ui/<name>.html> [--retire] | contract-diff <change> | contract-preview <change> [--remove] | adr-new <title> [--supersedes ADR-NNNN] | adr-accept <ADR> | check <change> [--tests] | context <change> <task> [--plan] | context <change> --contract | freeze <change> [--after-code] | baseline-tree <change> [--remove] [--link PATH ...] | verify-frozen <change> | sync <change> [--dry-run] [--force] | bundle <specs|adrs|change> [--fix] | start <slug> --title T [--pr-title P] [--base B] [--requires a,b] | requires <change> [<dep>... | --clear] | deps <change> | checkpoint <change> [--status S] [--phase P] [-m MSG] | set-pr <change> <number> [--url U] | resume <change> [--pr N] | finish <change>.
 Lead-only: init, new, set-status, sync, adr-accept, start, checkpoint, set-pr, requires, resume, finish, freeze. deps is read-only. baseline-tree: lead and verifier. delta-new, delta-stub, adr-new: lead and spec-author. contract-stub, contract-preview: lead and contract-designer. Output is terse; ERROR lines name the file and the fix. Bundle validation and repair of specs/, adrs/ and changes/<id>/ is the separate \`bundle\` tool (also reachable as \`sdd bundle <specs|adrs|change> [--fix]\`, with the same role rules).`
 
@@ -102,10 +103,6 @@ function lookupAt($: $, base: string, cfg: Cfg): Lookup {
       return text === undefined ? undefined : frontStatus(text)
     },
   }
-}
-
-async function runSdd($: $, args: string[], cwd: string) {
-  return $.process.run(['python3', `${$.plugin.root}/tools/sdd.py`, ...args], { cwd, timeoutMs: 120_000 })
 }
 
 async function refreshChanges($: $) {
@@ -211,9 +208,9 @@ export const register: Register = on => {
         'Spec-driven workflow: open the status pane (`/sdd phase` for the phase pane, `/sdd refresh`, `/sdd check <change> [--tests]`)',
       argumentHint: '[phase|refresh|check <change> [--tests]]',
     })
-    void refreshChanges($)
+    void refreshChanges($).catch(() => undefined)
     $.clock.every(4_000, () => void refreshAgents($))
-    $.clock.every(30_000, () => void refreshChanges($))
+    $.clock.every(30_000, () => void refreshChanges($).catch(() => undefined))
 
     return next(e)
   })
@@ -259,7 +256,7 @@ export const register: Register = on => {
     try {
       out = await runSdd($, args, cwd)
     } catch (err) {
-      return { deny: `[sdd] could not run python3 (${String(err)}). Python 3.9+ must be on PATH.` }
+      return { deny: `[sdd] the spec tool failed (${String(err)}); retry once, then tell the lead.` }
     }
     const text = [out.stdout.trimEnd(), out.stderr.trim() && `stderr: ${out.stderr.trim()}`]
       .filter(Boolean)
@@ -267,7 +264,7 @@ export const register: Register = on => {
     if (args[0] === 'check' && args[1]) {
       await recordCheck($, args[1], args.includes('--tests'), out.stdout, await $.clock.now())
     }
-    if (MUTATING.has(args[0] ?? '') || args[0] === 'check') void refreshChanges($)
+    if (MUTATING.has(args[0] ?? '') || args[0] === 'check') void refreshChanges($).catch(() => undefined)
 
     return { result: `${text || '(no output)'}${out.exitCode === 0 ? '' : `\n(exit ${out.exitCode})`}` }
   }).catch(() => ({ deny: '[sdd] the sdd tool failed unexpectedly; retry once, then tell the lead.' }))
@@ -284,9 +281,9 @@ export const register: Register = on => {
     try {
       out = await runSdd($, ['bundle', target as string, ...(fix ? ['--fix'] : [])], await $.session.cwd())
     } catch (err) {
-      return { deny: `[sdd] could not run python3 (${String(err)}). Python 3.9+ must be on PATH.` }
+      return { deny: `[sdd] the spec tool failed (${String(err)}); retry once, then tell the lead.` }
     }
-    if (fix) void refreshChanges($)
+    if (fix) void refreshChanges($).catch(() => undefined)
     const text = [out.stdout.trimEnd(), out.stderr.trim() && `stderr: ${out.stderr.trim()}`].filter(Boolean).join('\n')
     return { result: `${text || '(no output)'}${out.exitCode === 0 ? '' : `\n(exit ${out.exitCode})`}` }
   }).catch(() => ({ deny: '[sdd] the bundle tool failed unexpectedly; retry once, then tell the lead.' }))
@@ -341,7 +338,7 @@ export const register: Register = on => {
     }
 
     const ran = await next(e)
-    if (touchesChanges) void refreshChanges($)
+    if (touchesChanges) void refreshChanges($).catch(() => undefined)
     return ran
   }).catch(($, e, next) =>
     next.called ? next(e) : e.agentId !== undefined ? { deny: '[sdd-guard] the guard failed; refusing for safety.' } : next(e),
