@@ -21,6 +21,9 @@ import unittest
 from pathlib import Path
 
 SDD = Path(__file__).resolve().parent.parent / "tools" / "sdd.py"
+# SDD_IMPL=ts runs the same cases against the TypeScript engine (tools/sdd.ts, on Node).
+SDD_CMD = (["node", str(SDD.with_name("sdd.ts"))] if os.environ.get("SDD_IMPL") == "ts"
+           else [sys.executable, str(SDD)])
 OKF = shutil.which("okf")
 
 FM = """\
@@ -165,7 +168,7 @@ class SddCase(unittest.TestCase):
 
     # ---------------------------------------------------------------- helpers --
     def sdd(self, *args: str) -> tuple[int, str]:
-        p = subprocess.run([sys.executable, str(SDD), *args], cwd=self.root,
+        p = subprocess.run([*SDD_CMD, *args], cwd=self.root,
                            capture_output=True, text=True, timeout=30, env=self.env)
         return p.returncode, p.stdout + p.stderr
 
@@ -250,7 +253,7 @@ class TestInitConfigNew(SddCase):
     def test_root_found_from_subdirectory(self):
         sub = self.root / "src" / "deep"
         sub.mkdir(parents=True)
-        p = subprocess.run([sys.executable, str(SDD), "config"], cwd=sub,
+        p = subprocess.run([*SDD_CMD, "config"], cwd=sub,
                            capture_output=True, text=True)
         self.assertEqual(Path(json.loads(p.stdout)["root"]).resolve(), self.root.resolve())
 
@@ -317,7 +320,7 @@ class TestInitBrownfield(unittest.TestCase):
         shutil.rmtree(self.root, ignore_errors=True)
 
     def sdd(self, *args: str) -> tuple[int, str]:
-        p = subprocess.run([sys.executable, str(SDD), *args], cwd=self.root,
+        p = subprocess.run([*SDD_CMD, *args], cwd=self.root,
                            capture_output=True, text=True, timeout=30)
         return p.returncode, p.stdout + p.stderr
 
@@ -1276,7 +1279,7 @@ class GitCase(unittest.TestCase):
         return p.stdout.strip()
 
     def sdd(self, *args: str, cwd: Path | None = None) -> tuple[int, str]:
-        p = subprocess.run([sys.executable, str(SDD), *args], cwd=cwd or self.root,
+        p = subprocess.run([*SDD_CMD, *args], cwd=cwd or self.root,
                            capture_output=True, text=True, env=self.env, timeout=60)
         return p.returncode, p.stdout + p.stderr
 
