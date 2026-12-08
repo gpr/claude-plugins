@@ -20,22 +20,27 @@ runs: 2
 graders:
   - name: finished
     type: tool_used
+    arm: with-only
     tool: mcp__sdd__sdd
     input_match: '"finish"'
   - name: verifier-passed
     type: regex
+    arm: with-only
     target: trace
     pattern: 'VERDICT: PASS'
   - name: spec-synced
     type: regex
+    arm: with-only
     target: files
     pattern: '(?<!changes/[^\n]*)specs/capabilities/[^\n]+\.md'
   - name: archived
     type: regex
+    arm: with-only
     target: files
     pattern: '(?:^|\n|/)changes/archive/[^\n]+/intent\.md'
   - name: acceptance-tests
     type: regex
+    arm: with-only
     target: files
     pattern: '(?:^|\n|/)tests/acceptance/(?:[^/\n]+/)*test_[^/\n]*\.py'
   - name: no-code-edit
