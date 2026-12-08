@@ -4,7 +4,7 @@ title: Phases, statuses and state.json
 description: The workflow phases, change statuses, which statuses fit which phase, the state.json fields, the derived phase, and dependency states.
 tags: [sdd, reference, phases, status, state]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../hooks/phase.ts
   - resource: ../../types/index.d.ts
 generated:
@@ -109,7 +109,7 @@ The band and panes show the stored phase. For a change without one (made before 
 
 ## state.json
 
-`changes/<id>/state.json`, written only by `sdd.py`:
+`changes/<id>/state.json`, written only by `sdd-engine.ts`:
 
 | Field | Type | Written by | Meaning |
 |---|---|---|---|

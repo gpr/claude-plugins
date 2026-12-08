@@ -4,7 +4,7 @@ title: Resolve a spec conflict
 description: Handle a CONFLICT reported by sdd check or sdd sync when another change modified the same criterion, section or invariant first.
 tags: [sdd, how-to, conflict, sync, delta]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../skills/formats/SKILL.md
 generated:
   by: claude-code

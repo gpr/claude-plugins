@@ -3911,7 +3911,7 @@ export class Engine {
     return this.inPlace() ? 'next: continue in this checkout (in_place)' : `next: EnterWorktree path=${wt}`
   }
 
-  /** Another engine run in `cwd`, as a subprocess of sdd.py ran: its own root and config. */
+  /** Another engine run in `cwd`, as a subprocess of sdd-engine.ts ran: its own root and config. */
   async sub(args: string[], cwd: string): Promise<[number, string]> {
     const host = Object.create(this.host, { cwd: { value: cwd, enumerable: true } }) as Host
     const r = await runEngine(host, args)
@@ -4296,7 +4296,7 @@ export const COMMANDS = ['init', 'config', 'new', 'status', 'set-status', 'delta
   'baseline-tree', 'sync', 'bundle', 'start', 'requires', 'deps', 'checkpoint', 'set-pr', 'resume', 'finish']
 
 /** Run one sdd command: `args` is the subcommand and its arguments. Never throws for a usage or
- * workflow error: those are in the exit code and the output, as sdd.py printed them. */
+ * workflow error: those are in the exit code and the output, as sdd-engine.ts printed them. */
 export async function runEngine(host: Host, args: string[]): Promise<Outcome> {
   const eng = new Engine(host)
   const cmd = args[0]

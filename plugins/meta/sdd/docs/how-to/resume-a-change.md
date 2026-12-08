@@ -4,7 +4,7 @@ title: Resume a change
 description: Continue an open change in a new session or on another machine, by change id or PR number, and handle a blocked or diverged resume.
 tags: [sdd, how-to, resume, worktree]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../skills/change/SKILL.md
 generated:
   by: claude-code

@@ -5,7 +5,7 @@ change: {{id}}
 
 # Tasks: {{title}}
 
-<!-- Format (parsed by sdd.py, keep exactly):
+<!-- Format (parsed by sdd-engine.ts, keep exactly):
 - [ ] T1 (test) What the tests cover — capabilities/xxx#AC-01, capabilities/xxx#AC-02
 - [ ] T2 (impl) What gets built — capabilities/xxx#AC-01 ADR-0003 | blocked-by: T1 | files: src/a.py, src/b.py
 - [ ] T3 (test) The check of a rule — invariants/yyy

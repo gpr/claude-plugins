@@ -91,7 +91,7 @@ export function relTo(path: string, bases: string[]): { rel: string; base: strin
 
 const under = (rel: string, dir: string) => rel === dir || rel.startsWith(`${dir}/`)
 
-/** The kinds of contract file (sdd.py SURFACES): their directories in the living contracts dir
+/** The kinds of contract file (sdd-engine.ts SURFACES): their directories in the living contracts dir
  * are written only by `sdd sync`. The rest of that dir (tspconfig, emitter output) is not. */
 const SURFACES = ['api', 'cli', 'ui']
 
@@ -119,7 +119,7 @@ export function statusesIn(text: string): string[] {
   return [...text.matchAll(/^status:[ \t]*(\S*)/gm)].map(m => unquote(m[1] ?? ''))
 }
 
-/** A YAML scalar without its quotes: `"stable"` and `'stable'` read as `stable`, as sdd.py reads them. */
+/** A YAML scalar without its quotes: `"stable"` and `'stable'` read as `stable`, as sdd-engine.ts reads them. */
 export function unquote(v: string): string {
   return v.length >= 2 && (v[0] === '"' || v[0] === "'") && v[v.length - 1] === v[0] ? v.slice(1, -1) : v
 }

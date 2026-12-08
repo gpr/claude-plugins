@@ -28,7 +28,7 @@ Documentation for the `sdd` Claude Code plugin, a spec-driven multi-agent workfl
 
 ## Reference
 
-* [sdd subcommands](reference/cli.md) - every `sdd.py` subcommand, its effect and its role, plus the `check` rules.
+* [sdd subcommands](reference/cli.md) - every `sdd-engine.ts` subcommand, its effect and its role, plus the `check` rules.
 * [sdd tool and its role rules](reference/sdd-tool-roles.md) - `mcp__sdd__sdd` and `mcp__sdd__bundle` input, output and roles.
 * [Guard rules](reference/guard-rules.md) - who may write what, Bash heuristics, failure policy.
 * [Workflow agents](reference/agents.md) - the six agents: job, input, output, tools, model, memory.
@@ -43,7 +43,7 @@ Documentation for the `sdd` Claude Code plugin, a spec-driven multi-agent workfl
 ## Explanation
 
 * [How the workflow fits together](explanation/workflow-overview.md) - triage, contract, two gates, tests outside and TDD inside, sync.
-* [Why sdd.py exists](explanation/determinism.md) - exact sync, base-hash conflicts, traceability, freezing.
+* [Why sdd-engine.ts exists](explanation/determinism.md) - exact sync, base-hash conflicts, traceability, freezing.
 * [Why the guard works the way it does](explanation/guard-design.md) - roles from agentId, status-bound permissions, fail-closed.
 * [Why the main conversation is the lead](explanation/lead-as-main-conversation.md) - an appended prompt section, not an agent.
 * [Context bundles](explanation/context-bundles.md) - what each agent receives, and why so little.

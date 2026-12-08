@@ -19,11 +19,11 @@ generated:
 
 Run from the repository root.
 
-1. **`sdd.py`**: black-box tests. Each one runs the script as a subprocess in a throwaway git repo, the way the tool calls it. The git cases use a real bare `origin` and a fake `gh`.
+1. **`sdd-engine.ts`**: black-box tests in Python. Each one runs the engine through its CLI (`node tools/sdd.ts`, Node 22.18+) as a subprocess in a throwaway git repo. The git cases use a real bare `origin` and a fake `gh`. Python is only needed here, not by users.
    ```
    python3 -m unittest discover -s plugins/meta/sdd/tests -p 'test_*.py'
    ```
-   Every behavior change in `sdd.py` gets a case here.
+   Every behavior change in `sdd-engine.ts` gets a case here.
 
 2. **Guard, phase logic and mod**:
    ```
@@ -31,7 +31,7 @@ Run from the repository root.
    ```
    - `tests/guard.test.ts`: file-write rules per role, Bash heuristics, status lines, `SDD_RULES`, `roleOf`. Every rule change gets a case.
    - `tests/phase.test.ts`: `phaseOf` per status/size/tasks/agents, fix order, `stepOf`, `byActivity`, `byStatus`, `activeOf`.
-   - `tests/mod.test.tsx`: the guard in a session, the lead section in the system prompt, band and pane rendering on terminal and desktop.
+   - `tests/mod.test.tsx`: the guard in a session, the lead section in the system prompt, band and pane rendering on terminal and desktop. The band, pane and bundle-tool cases run the real engine in-process against an in-memory repository (`tests/fake-repo.ts`).
 
 3. **Manifest and wiring**:
    ```

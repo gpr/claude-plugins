@@ -4,7 +4,7 @@ title: Branches, PRs and checkpoints
 description: Why every change gets its own branch, worktree and draft PR, why every artifact is checkpointed, and how change dependencies are modelled.
 tags: [sdd, explanation, git, pr, dependencies]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../skills/change/SKILL.md
   - resource: ../../README.md
 generated:
@@ -32,7 +32,7 @@ After the spec, the plan, each test task, each impl task and each fix, the lead 
 
 The lead never runs `git commit` or `git push` itself. Implementers run one at a time in the change's worktree, so there are no side branches to merge.
 
-`sync` and `finish` take the base in too: `sync` merges `origin/<base>` before it checks the delta, so a unit another change edited and merged first is a CONFLICT, not an overwrite; `finish` merges it again if it moved while the change was being synced. See [Why sdd.py exists](determinism.md#base-hashes-turn-races-into-conflicts).
+`sync` and `finish` take the base in too: `sync` merges `origin/<base>` before it checks the delta, so a unit another change edited and merged first is a CONFLICT, not an overwrite; `finish` merges it again if it moved while the change was being synced. See [Why sdd-engine.ts exists](determinism.md#base-hashes-turn-races-into-conflicts).
 
 The life of a change branch, from `start` to your merge. Here a required change (`add-login`) merges into `main` while `add-sso` is still at Gate 1:
 
@@ -78,7 +78,7 @@ When a resume is blocked, the lead goes depth-first: it resumes the unfinished d
 sequenceDiagram
     actor You
     participant Lead
-    participant sdd as sdd.py
+    participant sdd as sdd-engine.ts
     You->>Lead: resume add-sso
     Lead->>sdd: resume add-sso
     sdd-->>Lead: open add-login phase implement<br/>blocked, next: resume add-login

@@ -241,7 +241,7 @@ export const register: Register = on => {
     const raw = (e as unknown as { args?: unknown }).args
     const args = Array.isArray(raw) ? raw.map(String) : []
     const role = await roleFor($, e.agentId)
-    // the target is the one positional argument, wherever `--fix` sits (sdd.py strips it from any position)
+    // the target is the one positional argument, wherever `--fix` sits (sdd-engine.ts strips it from any position)
     const bundleTarget = args.slice(1).filter(a => a !== '--fix')
     const refusal =
       args[0] === 'bundle'
@@ -269,7 +269,7 @@ export const register: Register = on => {
     return { result: `${text || '(no output)'}${out.exitCode === 0 ? '' : `\n(exit ${out.exitCode})`}` }
   }).catch(() => ({ deny: '[sdd] the sdd tool failed unexpectedly; retry once, then tell the lead.' }))
 
-  // The bundle checker: sdd.py's `bundle` subcommand, with its own role rule.
+  // The bundle checker: sdd-engine.ts's `bundle` subcommand, with its own role rule.
   on('tool.call', { tool: BUNDLE_TOOL }, async ($, e) => {
     const raw = e as unknown as { target?: unknown; fix?: unknown }
     const target = typeof raw.target === 'string' ? raw.target : undefined
@@ -295,7 +295,7 @@ export const register: Register = on => {
 
     const role = await roleFor($, e.agentId)
     if (tool === 'Bash' && role === 'lead') return next(e)
-    // the root sdd.py resolved (where specs/ and .claude/sdd.json live), else the session's
+    // the root sdd-engine.ts resolved (where specs/ and .claude/sdd.json live), else the session's
     const root = (await read($, rootDir)) || (await $.session.root())
     const cwd = await $.session.cwd()
     const bases = cwd === root ? [root] : [cwd, root]

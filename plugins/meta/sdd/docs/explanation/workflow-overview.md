@@ -106,7 +106,7 @@ When an implementer finds a criterion wrong, contradictory or untestable, it sto
 
 The verifier checks conformance: frozen tests untouched, suites green, full traceability, and a diff review against the spec, the ADRs and the non-goals. Since conformance doesn't catch bugs outside the criteria, a `code-review` pass runs alongside it: both only read, so the lead starts them in one message. Verifier failures are routed first; review findings go to an implementer (test first) or back to the spec.
 
-Only then does `sdd sync` merge the delta into `specs/`, accept the ADRs and archive the change. It does this deterministically, as described in [Why sdd.py exists](determinism.md).
+Only then does `sdd sync` merge the delta into `specs/`, accept the ADRs and archive the change. It does this deterministically, as described in [Why sdd-engine.ts exists](determinism.md).
 
 ## Every change is a branch and a PR
 

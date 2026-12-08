@@ -24,7 +24,7 @@ changes/<change>/specs/invariants/<id>.md     a new Invariant, or the full repla
 changes/<change>/contracts/{api,cli,ui}/   the change's contract files (TypeSpec, CLI synopsis, HTML mockup)
 changes/<change>/plan.md                   how: approach, contracts, components
 changes/<change>/tasks.md                  checklist, the only file edited during implementation
-changes/<change>/state.json                phase, branch, base, PR number, requires (written only by `sdd.py`; never edit)
+changes/<change>/state.json                phase, branch, base, PR number, requires (written only by `sdd-engine.ts`; never edit)
 adrs/NNNN_<slug>.md                        one decision per file (type: ADR), cited as ADR-NNNN
 tests/acceptance/                          acceptance tests, citing criterion and invariant ids
 contracts/{api,cli,ui}/                    living contract files (contracts_dir), written only by `sync`
