@@ -92,6 +92,13 @@ jobs:
                       err = (r.get("error") or "").replace("|", "/")[:120]
                       print(f"| {c['name']} | {arm} | {r.get('score')} | {r.get('costUsd')} | {r.get('durationSeconds')} | {r.get('turns')} | {err} | {sc} | {ind} |")
           print()
+          for c in d["cases"]:
+              for arm, runs in c.get("arms", {}).items():
+                  for n, r in enumerate(runs, 1):
+                      for g in r.get("graders", []):
+                          if g.get("scored") and not g["passed"]:
+                              print(f"- {c['name']} {arm} run {n} {g['name']}: {(g.get('explanation') or '')[:400]}")
+          print()
           print("aggregates:", json.dumps(d.get("aggregates"))[:2000])
           PY
       - name: Collect traces
