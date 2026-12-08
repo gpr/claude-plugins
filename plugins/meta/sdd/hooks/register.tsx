@@ -72,6 +72,15 @@ async function readText($: $, path: string): Promise<string | undefined> {
   }
 }
 
+async function isSddRepo($: $): Promise<boolean> {
+  const root = await $.session.root()
+  const cwd = await $.session.cwd()
+  for (const dir of cwd === root ? [root] : [cwd, root]) {
+    if ((await readText($, `${dir}/.claude/sdd.json`)) !== undefined) return true
+  }
+  return false
+}
+
 async function loadCfg($: $, root: string): Promise<Cfg> {
   const text = await readText($, `${root}/.claude/sdd.json`)
   if (text === undefined) return cleanCfg(undefined)
@@ -161,6 +170,8 @@ const tasksOf = (c: SddChange) => (c.tasks.length === 0 ? 'no tasks yet' : `${do
 export const register: Register = on => {
   on('prompt.compose', async ($, e, next) => {
     const { sections } = await next(e)
+    // only a repo set up for sdd gets a lead: elsewhere `/sdd:change` still bootstraps it
+    if (!(await isSddRepo($))) return { sections }
     return { sections: [...sections, { id: 'sdd:lead', text: LEAD, scope: 'session' }] }
   })
 

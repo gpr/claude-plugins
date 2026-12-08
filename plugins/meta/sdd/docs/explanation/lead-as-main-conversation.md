@@ -47,6 +47,6 @@ The lead routes, gates and closes out. Specs, plans, tests and code are each wri
 
 The one exception is the direct path. For a refactor or a docs change, the lead may do the work itself or hand it to `general-purpose`, because there is no spec to protect.
 
-## Side effect: project scope only
+## Only in repos set up for sdd
 
-Since every session in which the plugin is enabled gets the lead section, installing it at user scope would turn every repository's main conversation into an sdd lead. Install it per project.
+The hook adds the lead section only when `.claude/sdd.json` exists in the session's working directory or project root. A repo without it keeps a plain main conversation, even with the plugin enabled at user scope; `/sdd:change` runs the first-use setup there. The guard still applies wherever the plugin is enabled, so install it per project.

@@ -161,9 +161,15 @@ test('the band stays out of the way when no change is open', async ($, on) => {
   }
 })
 
-test('the main conversation is the lead: its system prompt ends with the lead section', async ($, on) => {
-  // stands for the engine's own composition beneath the plugin
+test('in a repo set up for sdd, the main conversation is the lead: its system prompt ends with the lead section', async ($, on) => {
+  // stands for the engine's own composition beneath the plugin, in /repo with an sdd.json
   on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'engine intro', scope: 'shared' }] }))
+  on('session.root', () => ({ value: '/repo' }))
+  on('session.cwd', () => ({ value: '/repo' }))
+  on('fs.read', (_$, e) => {
+    if (String(e.path) === '/repo/.claude/sdd.json') return { value: '{}' }
+    throw new Error('ENOENT')
+  })
   const { sections } = await $.prompt.compose({
     model: 'claude-test',
     promptModel: 'claude-test',
@@ -175,6 +181,24 @@ test('the main conversation is the lead: its system prompt ends with the lead se
   expect(sections.map(s => s.id)).toEqual(['intro', 'sdd:lead'])
   expect(sections[1]?.scope).toBe('session')
   expect(sections[1]?.text).toContain('`sdd:change`')
+})
+
+test('in a repo without .claude/sdd.json the system prompt gets no lead section', async ($, on) => {
+  on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'engine intro', scope: 'shared' }] }))
+  on('session.root', () => ({ value: '/other' }))
+  on('session.cwd', () => ({ value: '/other' }))
+  on('fs.read', () => {
+    throw new Error('ENOENT')
+  })
+  const { sections } = await $.prompt.compose({
+    model: 'claude-test',
+    promptModel: 'claude-test',
+    surfaces: ['terminal'],
+    tools: [],
+    outputStyle: null,
+    traits: [],
+  })
+  expect(sections.map(s => s.id)).toEqual(['intro'])
 })
 
 test('the bundle tool runs `sdd.py bundle` and relays its output', async ($, on) => {
