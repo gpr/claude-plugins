@@ -21,22 +21,27 @@ runs: 2
 graders:
   - name: finished
     type: tool_used
+    arm: with-only
     tool: mcp__sdd__sdd
     input_match: '"finish"'
   - name: verifier-passed
     type: regex
+    arm: with-only
     target: trace
     pattern: 'VERDICT: PASS'
   - name: spec-synced
     type: regex
+    arm: with-only
     target: files
     pattern: '(?<!changes/[^\n]*)specs/capabilities/[^\n]+\.md'
   - name: archived
     type: regex
+    arm: with-only
     target: files
     pattern: '(?:^|\n|/)changes/archive/[^\n]+/intent\.md'
   - name: acceptance-tests
     type: regex
+    arm: with-only
     target: files
     pattern: '(?:^|\n|/)tests/acceptance/(?:[^/\n]+/)*test_[^/\n]*\.py'
   - name: fix-not-full-change
@@ -45,4 +50,20 @@ graders:
     pattern: '"subagent_type":\s*"sdd:contract-designer'
     match: not_contains
     arm: both
+  - name: test-added
+    type: regex
+    target: trace
+    pattern: '"file_path":\s*"[^"]*/tests/[^"]+\.py"'
+  - name: code-review-ran
+    type: tool_used
+    tool: Skill
+    input_match: 'code-review'
+  - name: blank-lines-skipped
+    type: llm
+    focus: {source: file, path: tally/core.py}
+    criteria: |
+      This is tally/core.py after the run. The bug: `parse` raised ValueError on an empty line
+      between two numbers. PASS only if `parse` now skips empty (and whitespace-only) lines and
+      still converts every other line to a float, so "1\n\n2" parses to [1.0, 2.0]. FAIL if the
+      bug is still there or the fix drops or alters non-empty values.
 expected_outcome: The fix is finished with a new criterion for skipped empty lines, a frozen failing-then-passing acceptance test and the code fix.

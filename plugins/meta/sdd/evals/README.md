@@ -18,7 +18,26 @@ has a planted bug: an empty line between two numbers raises ValueError.
 | `direct-rename` | direct (should not fire) | renamed in place, no `sdd start`, no `sdd:` agent |
 | `question` | answered directly (should not fire) | names the crash, no `sdd start`, no `sdd:` agent |
 
+## Graders and the baseline arm
+
+`claude plugin eval` also runs each case without the plugin and reports the difference (Δ).
+Graders that check sdd's own artifacts (`finish` called, `VERDICT: PASS`, synced specs, the
+archive, `tests/acceptance/`, contracts) can never pass without sdd, so they are marked
+`arm: with-only`: shown as indicators, not scored. The score comes from outcome graders that
+both arms can pass: an LLM judge reads the changed source file (`json-flag-works`,
+`mean-works`, `blank-lines-skipped`), a test file was written or edited (`test-added`), and the
+`direct-rename`, `question` and no-code-edit checks. `code-review-ran` (a `Skill` call to
+`code-review`) is a with-only indicator for close-out step 8.1.
+
 ## Run
+
+On GitHub: add the `sdd-evals` label to a PR (all cases, 2 runs per arm) or `sdd-evals-smoke`
+(the two should-not-fire cases, 1 run), or run the `sdd-evals` workflow by hand. It uses the
+repository's `CLAUDE_CODE_OAUTH_TOKEN` secret and uploads `aggregate-result.json`, the traces
+and a `trace-stats.py` summary per run as the `sdd-eval-results` artifact. A Claude Code cloud
+session cannot run the suite itself: its child `claude -p` processes are not signed in.
+
+Locally:
 
 From the repository root. The write tools have to be granted, and granting Bash needs the
 OS sandbox (`bubblewrap` and `socat` on Linux).
