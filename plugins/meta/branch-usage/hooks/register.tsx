@@ -13,9 +13,11 @@ import {
   formatUsd,
   isPrSyncCommand,
   isTeammateArgs,
+  legacyDir,
   matchesBase,
   newSessionFile,
   prCommentBody,
+  projectDir,
   PR_COMMENT_MARKER,
   relativeTime,
   sessionFileName,
@@ -134,8 +136,63 @@ async function defaultBranchName($: EngineInterface, remoteRef: string | null): 
   return null
 }
 
-async function readMeta($: EngineInterface, root: string, branch: string): Promise<BranchMeta | null> {
-  const path = `${usageDir(root, branch)}/${META_FILE}`
+// The plugin's data folder, `<config dir>/plugins/data/<plugin id>/`: the
+// engine makes it and it follows CLAUDE_CONFIG_DIR. Read once per process.
+let dataDir: string | null = null
+// One move of a repository's legacy usage per process, shared by every caller.
+const migrations = new Map<string, Promise<void>>()
+
+/** The directory holding a repository's usage, after moving any it kept inside itself. */
+async function storeFor($: EngineInterface, repoRoot: string): Promise<string> {
+  if (dataDir === null) {
+    const found = (await $.process.hookEnv()).CLAUDE_PLUGIN_DATA
+    if (found === undefined || found === '') throw new Error('branch-usage: the engine gave no plugin data folder')
+    dataDir = found
+  }
+  const store = projectDir(dataDir, repoRoot)
+  let moved = migrations.get(store)
+  if (moved === undefined) {
+    moved = migrateLegacy($, legacyDir(repoRoot), store).catch(err =>
+      $.ui.log(`branch-usage: could not move ${legacyDir(repoRoot)}: ${String(err)}`),
+    )
+    migrations.set(store, moved)
+  }
+  await moved
+  return store
+}
+
+/**
+ * Moves the usage that versions up to 0.2 kept in `<repo>/.claude/branch-usage`
+ * into `store`, file by file, and removes each directory it empties. Where both
+ * hold a file, the newer one stays: a session still on an older version may have
+ * written the legacy copy after an earlier move.
+ */
+async function migrateLegacy($: EngineInterface, legacy: string, store: string): Promise<void> {
+  if (!(await $.fs.exists(legacy))) return
+  for (const branch of await $.fs.list(legacy)) {
+    if (branch.kind !== 'dir') continue
+    for (const entry of await $.fs.list(`${legacy}/${branch.name}`)) {
+      if (entry.kind !== 'file') continue
+      const from = `${legacy}/${branch.name}/${entry.name}`
+      const to = `${store}/${branch.name}/${entry.name}`
+      const there = await $.fs.stat(to).catch(() => null)
+      if (there !== null && there.mtimeMs >= entry.mtimeMs) {
+        await $.fs.remove(from)
+        continue
+      }
+      // rename refuses across devices (EXDEV): the data folder and the repository may sit on different volumes.
+      await $.fs.rename(from, to).catch(async () => {
+        await $.fs.copy(from, to)
+        await $.fs.remove(from)
+      })
+    }
+    await $.fs.remove(`${legacy}/${branch.name}`).catch(() => undefined)
+  }
+  await $.fs.remove(legacy).catch(() => undefined)
+}
+
+async function readMeta($: EngineInterface, store: string, branch: string): Promise<BranchMeta | null> {
+  const path = `${usageDir(store, branch)}/${META_FILE}`
   if (!(await $.fs.exists(path))) return null
   try {
     return JSON.parse(await $.fs.read(path)) as BranchMeta
@@ -152,7 +209,7 @@ async function readMeta($: EngineInterface, root: string, branch: string): Promi
  */
 async function anchorFor(
   $: EngineInterface,
-  root: string,
+  store: string,
   branch: string,
   current: string | null,
   fresh = false,
@@ -162,12 +219,12 @@ async function anchorFor(
   const rev = branch === current ? 'HEAD' : `refs/heads/${branch}`
   const point = async () => (ref === null ? null : await git($, 'merge-base', rev, ref))
   if (isDefault) return { branch, base: await point(), baseRef: ref, isDefault }
-  const meta = await readMeta($, root, branch)
+  const meta = await readMeta($, store, branch)
   return { branch, base: meta === null ? await point() : meta.base, baseRef: null, isDefault }
 }
 
-async function readBranchFiles($: EngineInterface, root: string, anchor: Anchor): Promise<SessionFile[]> {
-  const dir = usageDir(root, anchor.branch)
+async function readBranchFiles($: EngineInterface, store: string, anchor: Anchor): Promise<SessionFile[]> {
+  const dir = usageDir(store, anchor.branch)
   if (!(await $.fs.exists(dir))) return []
   const found: SessionFile[] = []
   for (const entry of await $.fs.list(dir)) {
@@ -189,8 +246,9 @@ async function compute($: EngineInterface, branchName?: string): Promise<BranchV
   const current = await currentBranch($)
   const branch = branchName ?? current
   if (branch === null) return emptyView(sessionId, null)
-  const where = await anchorFor($, repo.root, branch, current)
-  return aggregate(await readBranchFiles($, repo.root, where), branch, sessionId, where)
+  const store = await storeFor($, repo.root)
+  const where = await anchorFor($, store, branch, current)
+  return aggregate(await readBranchFiles($, store, where), branch, sessionId, where)
 }
 
 /** Starts the refresh timer once; a teammate starts it only when /branch-usage opens its pane. */
@@ -226,7 +284,7 @@ async function agentLabel($: EngineInterface, agentId: string | undefined): Prom
   return agentTypes.get(agentId) ?? 'subagent'
 }
 
-type Attached = { key: string; path: string; file: SessionFile; isNew: boolean }
+type Attached = { key: string; path: string; store: string; file: SessionFile; isNew: boolean }
 
 // The anchor of the current branch. Recomputed on attach (turn start, push,
 // /clear); a step reuses it while the branch is unchanged, which keeps the
@@ -240,19 +298,20 @@ async function loadSessionFile($: EngineInterface, fresh: boolean): Promise<Atta
   const repo = await $.session.repo()
   const branch = await currentBranch($)
   if (repo === null || branch === null) return null
+  const store = await storeFor($, repo.root)
   // The default branch's base can move at any time (a push from any terminal), so it is re-read per step.
   if (fresh || anchor === null || anchor.branch !== branch || anchor.isDefault) {
-    anchor = await anchorFor($, repo.root, branch, branch, fresh)
+    anchor = await anchorFor($, store, branch, branch, fresh)
   }
   const sessionId = await $.session.id()
   const key = `${branch}/${sessionId}@${anchor.base ?? 'local'}`
-  const path = `${usageDir(repo.root, branch)}/${sessionFileName(sessionId, anchor.base)}`
+  const path = `${usageDir(store, branch)}/${sessionFileName(sessionId, anchor.base)}`
   const known = files.get(key)
-  if (known !== undefined) return { key, path, file: known, isNew: false }
+  if (known !== undefined) return { key, path, store, file: known, isNew: false }
   if (await $.fs.exists(path)) {
-    return { key, path, file: JSON.parse(await $.fs.read(path)) as SessionFile, isNew: false }
+    return { key, path, store, file: JSON.parse(await $.fs.read(path)) as SessionFile, isNew: false }
   }
-  return { key, path, file: newSessionFile(sessionId, branch, Date.now(), anchor.base), isNew: true }
+  return { key, path, store, file: newSessionFile(sessionId, branch, Date.now(), anchor.base), isNew: true }
 }
 
 /**
@@ -260,9 +319,9 @@ async function loadSessionFile($: EngineInterface, fresh: boolean): Promise<Atta
  * has no history yet, snapshot the cost of the branch it came from at that
  * same starting point.
  */
-async function pinBranch($: EngineInterface, root: string, current: Anchor): Promise<void> {
-  if (current.isDefault || current.branch.startsWith('detached@') || (await readMeta($, root, current.branch)) !== null) return
-  const dir = usageDir(root, current.branch)
+async function pinBranch($: EngineInterface, store: string, current: Anchor): Promise<void> {
+  if (current.isDefault || current.branch.startsWith('detached@') || (await readMeta($, store, current.branch)) !== null) return
+  const dir = usageDir(store, current.branch)
   const fresh =
     !(await $.fs.exists(dir)) ||
     !(await $.fs.list(dir)).some(entry => entry.kind === 'file' && entry.name.endsWith('.json'))
@@ -274,9 +333,9 @@ async function pinBranch($: EngineInterface, root: string, current: Anchor): Pro
   const from =
     lastBranch !== null && lastBranch !== current.branch ? lastBranch : (await remoteInfo($, false)).defaultName
   if (from === null || from === current.branch) return
-  const source = await anchorFor($, root, from, current.branch)
+  const source = await anchorFor($, store, from, current.branch)
   if (source.base !== current.base) return
-  const carried = carryOver(await readBranchFiles($, root, source), from, current.branch, current.base, now)
+  const carried = carryOver(await readBranchFiles($, store, source), from, current.branch, current.base, now)
   if (carried === null) return
   await $.fs.write(`${dir}/${carriedFileName(from, current.base)}`, JSON.stringify(carried, null, 2))
 }
@@ -285,9 +344,8 @@ async function pinBranch($: EngineInterface, root: string, current: Anchor): Pro
 // and again under the new branch after a checkout or a new id after /clear.
 async function attachNow($: EngineInterface): Promise<void> {
   const attached = await loadSessionFile($, true)
-  const repo = await $.session.repo()
-  if (attached === null || repo === null || anchor === null) return
-  await pinBranch($, repo.root, anchor)
+  if (attached === null || anchor === null) return
+  await pinBranch($, attached.store, anchor)
   lastBranch = anchor.branch
   files.set(attached.key, attached.file)
   if (attached.isNew) {
@@ -351,8 +409,9 @@ async function syncPrCommentNow($: EngineInterface): Promise<void> {
   const link = await refreshPr($)
   if (link === null) return
   const pr = link.number
-  const where = await anchorFor($, repo.root, branch, branch)
-  const body = prCommentBody(aggregate(await readBranchFiles($, repo.root, where), branch, '', where))
+  const store = await storeFor($, repo.root)
+  const where = await anchorFor($, store, branch, branch)
+  const body = prCommentBody(aggregate(await readBranchFiles($, store, where), branch, '', where))
   const found = await gh($, [
     'api',
     `repos/{owner}/{repo}/issues/${pr}/comments`,

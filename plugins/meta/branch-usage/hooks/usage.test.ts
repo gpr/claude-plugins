@@ -5,6 +5,8 @@ import {
   addUsage,
   aggregate,
   branchDirName,
+  projectDir,
+  projectKey,
   baseTag,
   buildPrices,
   carriedFileName,
@@ -222,4 +224,12 @@ test('isTeammateArgs spots a terminal-pane teammate command line only', () => {
   expect(isTeammateArgs('claude')).toBe(false)
   expect(isTeammateArgs('claude --agent reviewer')).toBe(false)
   expect(isTeammateArgs('claude --prompt x--team-names')).toBe(false)
+})
+
+test('a repository gets one directory under the data folder, its root path kept whole', () => {
+  expect(projectKey('/home/me/repo')).toBe('%2Fhome%2Fme%2Frepo')
+  expect(projectKey('/home/me/repo/')).toBe(projectKey('/home/me/repo'))
+  expect(projectKey('/a-b')).not.toBe(projectKey('/a/b'))
+  expect(projectKey('C:\\work\\repo')).toBe('C%3A%5Cwork%5Crepo')
+  expect(projectDir('/cfg/plugins/data/bu/', '/r')).toBe('/cfg/plugins/data/bu/projects/%2Fr')
 })

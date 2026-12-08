@@ -29,13 +29,20 @@ const VIEW = {
   totalUsd: 1.5,
 }
 
-type Calls = { opened: string[]; timers: number; gh: string[][]; files: any[] }
-const calls = (): Calls => ({ opened: [], timers: 0, gh: [], files: [] })
+type Calls = { opened: string[]; timers: number; gh: string[][]; files: any[]; paths: string[]; moved: string[][]; removed: string[] }
+const calls = (): Calls => ({ opened: [], timers: 0, gh: [], files: [], paths: [], moved: [], removed: [] })
+
+const DATA = '/config/plugins/data/branch-usage-x'
+const STORE = `${DATA}/projects/%2Fr`
+// Files a version up to 0.2 left in the repository, by branch directory: name to mtime.
+type Legacy = Record<string, Record<string, number>>
 
 // Each hook stands for the engine: a repository on branch `feat` with no remote
-// and no usage files yet; `gh` fails. The store ignores the plugin's writes to
-// the view, so the band keeps drawing the seeded one.
-async function start($: any, on: any, args: string, c: Calls) {
+// and no usage files yet, unless `legacy` lists some in the repository; `gh`
+// fails. The store ignores the plugin's writes to the view, so the band keeps
+// drawing the seeded one. `existing` maps a store path to its mtime.
+async function start($: any, on: any, args: string, c: Calls, legacy: Legacy = {}, existing: Record<string, number> = {}) {
+  const LEGACY = '/r/.claude/branch-usage'
   const store = new Map<string, { value: unknown; version: number }>([['view', { value: VIEW, version: 1 }]])
   on('state.get', (_: unknown, e: { key: string }) => ({ value: store.get(e.key) ?? { value: undefined, version: 0 } }))
   on('state.set', (_: unknown, e: { key: string; value: unknown }) => {
@@ -45,7 +52,7 @@ async function start($: any, on: any, args: string, c: Calls) {
   })
   on('command.register', () => ({ value: { command: 'branch-usage' } }))
   on('tool.register', () => ({ value: {} }))
-  on('process.hookEnv', () => ({ value: { CLAUDE_PID: '42' } }))
+  on('process.hookEnv', () => ({ value: { CLAUDE_PID: '42', CLAUDE_PLUGIN_DATA: DATA } }))
   on('process.run', (_: unknown, e: { argv?: string[]; command?: string[] }) => {
     const argv = e.argv ?? e.command ?? []
     const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '' } })
@@ -57,9 +64,29 @@ async function start($: any, on: any, args: string, c: Calls) {
   })
   on('session.repo', () => ({ value: { root: '/r' } }))
   on('session.root', () => ({ value: '/r' }))
-  on('fs.exists', () => ({ value: false }))
-  on('fs.list', () => ({ value: [] }))
+  on('fs.exists', (_: unknown, e: { path: string }) => ({
+    value: (e.path === LEGACY && Object.keys(legacy).length > 0) || e.path in existing,
+  }))
+  on('fs.list', (_: unknown, e: { path?: string }) => {
+    const entry = (name: string, kind: string, mtimeMs = 0) => ({ name, kind, size: 0, mtimeMs, isLink: false })
+    if (e.path === LEGACY) return { value: Object.keys(legacy).map(name => entry(name, 'dir')) }
+    const branch = e.path?.startsWith(`${LEGACY}/`) ? legacy[e.path.slice(LEGACY.length + 1)] : undefined
+    return { value: Object.entries(branch ?? {}).map(([name, mtime]) => entry(name, 'file', mtime)) }
+  })
+  on('fs.stat', (_: unknown, e: { path: string }) => {
+    if (!(e.path in existing)) throw new Error(`stat ${e.path} failed: ENOENT`)
+    return { value: { kind: 'file', size: 1, mtimeMs: existing[e.path], isLink: false, version: 1 } }
+  })
+  on('fs.rename', (_: unknown, e: { from: string; to: string }) => {
+    c.moved.push([e.from, e.to])
+    return { value: undefined }
+  })
+  on('fs.remove', (_: unknown, e: { path: string }) => {
+    c.removed.push(e.path)
+    return { value: undefined }
+  })
   on('fs.write', (_: unknown, e: { path: string; text: string }) => {
+    c.paths.push(e.path)
     if (e.path.endsWith('.json') && !e.path.endsWith('/.branch.json')) c.files.push(JSON.parse(e.text))
     return { value: undefined }
   })
@@ -170,4 +197,25 @@ test('steps after a Skill call, and those of a subagent spawned meanwhile, are w
   await $.turn.start({ text: 'thanks', turnId: 't3' })
   await step($, on)
   expect(skillsOf()).toEqual(['Explore:review:1', 'main:-:2', 'main:review:1'])
+})
+
+test('usage is written under the plugin data folder, keyed by the repository root', async ($, on) => {
+  const c = calls()
+  await start($, on, LEAD_ARGS, c)
+  expect(c.paths.length).toBeGreaterThan(0)
+  for (const path of c.paths) expect(path.startsWith(`${STORE}/feat/`)).toBe(true)
+})
+
+test('usage left in the repository moves to the data folder, keeping the newer of two copies', async ($, on) => {
+  const c = calls()
+  const legacy = { feat: { 'old@local.json': 5, 'both@local.json': 5, 'stale@local.json': 1 }, 'feat%2Fx': { '.branch.json': 3 } }
+  const existing = { [`${STORE}/feat/both@local.json`]: 2, [`${STORE}/feat/stale@local.json`]: 9 }
+  await start($, on, LEAD_ARGS, c, legacy, existing)
+  const L = '/r/.claude/branch-usage'
+  expect(c.moved).toEqual([
+    [`${L}/feat/old@local.json`, `${STORE}/feat/old@local.json`],
+    [`${L}/feat/both@local.json`, `${STORE}/feat/both@local.json`],
+    [`${L}/feat%2Fx/.branch.json`, `${STORE}/feat%2Fx/.branch.json`],
+  ])
+  expect(c.removed).toEqual([`${L}/feat/stale@local.json`, `${L}/feat`, `${L}/feat%2Fx`, L])
 })
