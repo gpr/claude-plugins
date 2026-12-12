@@ -245,8 +245,40 @@ export const emptyView = (sessionId: string, branch: string | null, error?: stri
 /** Directory name for a branch: `feat/x` becomes `feat%2Fx`. */
 export const branchDirName = (branch: string): string => encodeURIComponent(branch)
 
-export const usageDir = (repoRoot: string, branch: string): string =>
-  `${repoRoot}/.claude/branch-usage/${branchDirName(branch)}`
+/**
+ * Directory name for a repository: its root path, percent-encoded so that two
+ * paths never share a name (`/a-b` and `/a/b` stay apart, unlike the `-` that
+ * `~/.claude/projects/` puts for every separator). A name past MAX_KEY keeps
+ * its start and ends with a hash of the whole: most file systems refuse a
+ * name over 255 bytes, which a deep or non-ASCII path reaches once encoded.
+ */
+export const projectKey = (repoRoot: string): string => {
+  const key = encodeURIComponent(repoRoot.replace(/[\\/]+$/, ''))
+  return key.length <= MAX_KEY ? key : `${key.slice(0, MAX_KEY - 18)}~${hash64(key)}`
+}
+
+const MAX_KEY = 200
+
+/** Two FNV-1a passes with distinct offsets, as 16 hex digits: enough to keep long keys apart. */
+const hash64 = (text: string): string => {
+  let a = 0x811c9dc5
+  let b = 0x01000193 ^ 0x9e3779b9
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    a = Math.imul(a ^ c, 0x01000193) >>> 0
+    b = Math.imul(b ^ c, 0x01000193 + 2) >>> 0
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0')
+}
+
+/** Where a repository's usage lives: under the plugin's data folder, in the Claude Code configuration directory. */
+export const projectDir = (dataDir: string, repoRoot: string): string =>
+  `${dataDir.replace(/[\\/]+$/, '')}/projects/${projectKey(repoRoot)}`
+
+export const usageDir = (project: string, branch: string): string => `${project}/${branchDirName(branch)}`
+
+/** Where versions up to 0.2 kept a repository's usage, inside the repository itself. */
+export const legacyDir = (repoRoot: string): string => `${repoRoot}/.claude/branch-usage`
 
 export const formatTokens = (n: number): string =>
   n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n)
