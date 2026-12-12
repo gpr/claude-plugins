@@ -42,7 +42,7 @@ wherever the plugin is enabled, and at user scope it would block hand edits to `
 and `adrs/` in every repo. The lead section is only added where `.claude/sdd.json` exists;
 in a repo without it, `/sdd:change` sets sdd up.
 
-Requires Python 3.9+ on PATH (for `tools/sdd.py`, no dependencies).
+Needs nothing installed beyond git (and `gh` for PRs): the spec tool (`tools/sdd-engine.ts`) runs inside the mod. Running it from a shell (`node tools/sdd.ts`, for CI) needs Node 22.18+.
 
 Local test: `claude --plugin-dir ./plugins/meta/sdd`
 
@@ -110,7 +110,7 @@ and not migrated: see `docs/how-to/migrate-to-okf-layout.md`.
 | Document to changes | `skills/from-doc` (`/sdd:from-doc <file>`) | splits a spec or PRD into changes with triage and `requires`, starts them after approval, runs the first |
 | Format rules | `skills/formats` (`sdd:formats`) | Capability/Invariant/CapabilityDelta/ADR/task formats, preloaded into the authoring agents |
 | Agents | `agents/` (`sdd:spec-author`, `sdd:contract-designer`, `sdd:planner`, `sdd:acceptance-tester`, `sdd:implementer`, `sdd:verifier`) | one job each, minimal tools, project memory in `.claude/agent-memory/sdd-<agent>/` |
-| Spec tool | `tools/sdd.py`, exposed as the `mcp__sdd__sdd` and `mcp__sdd__bundle` tools | check, context bundles, delta-new from the concept templates, delta-stub and contract-stub with base hashes, freeze/verify-frozen, deterministic per-unit sync into the specs bundle, ADR accept/supersede, bundle check/fix |
+| Spec tool | `tools/sdd-engine.ts`, exposed as the `mcp__sdd__sdd` and `mcp__sdd__bundle` tools | check, context bundles, delta-new from the concept templates, delta-stub and contract-stub with base hashes, freeze/verify-frozen, deterministic per-unit sync into the specs bundle, ADR accept/supersede, bundle check/fix |
 | Mod | `hooks/register.tsx`, `hooks/guard.ts`, `hooks/phase.ts` | lead role for the main conversation, write guard per agent, the `sdd` tool, status band, `/sdd` and `/sdd phase` panes |
 
 ## Branches, PRs and resume
@@ -123,7 +123,7 @@ For a full change or a fix the lead runs `sdd start <slug>` before any artifact 
   the current checkout instead, for sessions without `EnterWorktree`: headless, CI, evals), the scaffolded change pushed, and a **draft PR**
   opened with `gh`. If `gh` is missing or fails, the lead opens the PR and records it with
   `sdd set-pr <id> <number>`.
-- `changes/<id>/state.json` stores `phase`, `branch`, `base`, `pr`, `pr_url`, `requires`. Only `sdd.py`
+- `changes/<id>/state.json` stores `phase`, `branch`, `base`, `pr`, `pr_url`, `requires`. Only `sdd-engine.ts`
   writes it; the guard refuses every other write. Phases: `spec contract gate1 plan gate2 acceptance
   implement verify sync done`. The band and `/sdd phase` show the stored phase (older
   changes without it keep the derived one) and `sdd check` warns when phase and status
@@ -218,7 +218,7 @@ only its own directory (and the `agent-memory-local` one). Memory never override
 the ADRs or the frozen tests. With auto memory turned off (`autoMemoryEnabled: false`)
 the agents run without it.
 
-## Determinism (why sdd.py exists)
+## Determinism (why sdd-engine.ts exists)
 - **Sync** merges by unit (criterion, section, invariant); MODIFIED replaces the whole unit,
   nothing is paraphrased.
 - **Conflicts.** Each MODIFIED or RETIRED criterion, replaced section, replaced invariant and
@@ -236,7 +236,7 @@ the agents run without it.
   base hash (a moved living file is a CONFLICT), `contract-diff` shows the change, and `sync`
   copies whole files into `contracts/` (`contracts_dir`). `contract-preview` builds the contracts as
   the change leaves them in a git-ignored dir for `contract_cmd` (e.g.
-  `npx tsp compile {dir}/api/sdd-main.tsp --no-emit`), which the agent runs, never sdd.py.
+  `npx tsp compile {dir}/api/sdd-main.tsp --no-emit`), which the agent runs, never sdd-engine.ts.
 - **Traceability.** `check` fails when a criterion has no Given/When/Then, no test task or
   no impl task, an invariant no check or test task, or when anything cites a criterion,
   invariant, ADR or task that doesn't exist (or is retired or deprecated).
@@ -259,7 +259,7 @@ the agents run without it.
 ```
 claude plugin validate plugins/meta/sdd
 claude plugin test plugins/meta/sdd   # guard rules + band/pane rendering on terminal and desktop
-python3 -m unittest discover -s plugins/meta/sdd/tests -p 'test_*.py'   # sdd.py, black-box in a temp repo
+python3 -m unittest discover -s plugins/meta/sdd/tests -p 'test_*.py'   # the engine through tools/sdd.ts (Node), black-box in a temp repo
 ```
 
 ## Known limits

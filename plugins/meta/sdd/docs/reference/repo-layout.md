@@ -5,7 +5,7 @@ description: The files and directories the sdd workflow creates and owns in a pr
 tags: [sdd, reference, layout]
 sources:
   - resource: ../../skills/formats/SKILL.md
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../hooks/guard.ts
 generated:
   by: claude-code

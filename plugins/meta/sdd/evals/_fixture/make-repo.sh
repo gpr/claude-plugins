@@ -5,7 +5,7 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-sdd="$here/../../tools/sdd.py"
+sdd="$here/../../tools/sdd.ts"
 origin="$(dirname "$PWD")/origin.git"
 
 git init -q --bare -b main "$origin"
@@ -77,7 +77,7 @@ Tests: `python3 -m unittest discover -s tests/unit -t .`
 EOF
 
 # in_place: an eval session has no EnterWorktree, so changes are checked out here
-python3 "$sdd" init in_place=true \
+node "$sdd" init in_place=true \
   'acceptance_cmd=python3 -m unittest {files}' \
   'unit_cmd=python3 -m unittest discover -s tests/unit -t .' >/dev/null
 

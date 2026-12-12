@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
+import { fakeRepo, intent, tasks } from './fake-repo'
+
 const SURFACES = ['terminal', 'desktop'] as const
 const SITE = { scroll: { offset: 0, bodyRows: 20 }, view: {} }
 
@@ -42,32 +44,20 @@ test('the pane says how to start when no change is open', async $ => {
 })
 
 test('the band shows the most active change and its progress', async ($, on) => {
-  const status = {
-    root: '/repo',
-    archived: 2,
-    changes: [
-      { id: 'old-draft', title: 'x', status: 'draft', size: 'change', adrs: [], tasks: [] },
-      {
-        id: 'add-login',
-        title: 'Add login',
-        status: 'implementing',
-        size: 'change',
-        phase: 'verify',
-        pr: 42,
-        adrs: ['ADR-0002'],
-        tasks: [
-          { id: 'T1', kind: 'test', done: true, refs: ['capabilities/auth#AC-01'] },
-          { id: 'T2', kind: 'impl', done: false, refs: ['capabilities/auth#AC-01'] },
-        ],
-      },
-    ],
-  }
+  // the real sdd tool runs in-process against this repo
   on('session.root', () => ({ value: '/repo' }))
   on('session.cwd', () => ({ value: '/repo' }))
-  on('process.run', (_$, e) => {
-    if (e.argv[0] === 'git') return { value: { exitCode: 0, stdout: 'main\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
-    expect(e.argv.slice(-2)).toEqual(['status', '--json'])
-    return { value: { exitCode: 0, stdout: JSON.stringify(status), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  fakeRepo(on, {
+    '/repo/.git/HEAD': 'ref: refs/heads/main\n',
+    '/repo/.claude/sdd.json': '{}',
+    '/repo/changes/old-draft/intent.md': intent({ title: 'x', status: 'draft', size: 'change' }),
+    '/repo/changes/add-login/intent.md': intent({ title: 'Add login', status: 'implementing', size: 'change', adrs: '[ADR-0002]' }),
+    '/repo/changes/add-login/state.json': JSON.stringify({ phase: 'verify', pr: 42 }),
+    '/repo/changes/add-login/tasks.md': tasks([
+      { id: 'T1', kind: 'test', done: true, refs: ['capabilities/auth#AC-01'] },
+      { id: 'T2', kind: 'impl', done: false, refs: ['capabilities/auth#AC-01'] },
+    ]),
+    '/repo/changes/archive/2026-01-01-a/intent.md': intent({ status: 'archived' }),
   })
   on('agent.list', () => ({ value: [] }))
   await $.command.run({ command: 'sdd', args: 'refresh', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })
@@ -88,28 +78,17 @@ test('the band shows the most active change and its progress', async ($, on) => 
 })
 
 test('the phase pane marks the current phase of the most active change', async ($, on) => {
-  const status = {
-    root: '/repo',
-    archived: 0,
-    changes: [
-      {
-        id: 'add-login',
-        title: 'Add login',
-        status: 'implementing',
-        size: 'change',
-        adrs: [],
-        tasks: [
-          { id: 'T1', kind: 'test', done: true, refs: ['capabilities/auth#AC-01'] },
-          { id: 'T2', kind: 'impl', done: false, refs: ['capabilities/auth#AC-01'] },
-        ],
-      },
-    ],
-  }
   on('session.root', () => ({ value: '/repo' }))
   on('session.cwd', () => ({ value: '/repo' }))
-  on('process.run', () => ({
-    value: { exitCode: 0, stdout: JSON.stringify(status), stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
-  }))
+  fakeRepo(on, {
+    '/repo/.git/HEAD': 'ref: refs/heads/main\n',
+    '/repo/.claude/sdd.json': '{}',
+    '/repo/changes/add-login/intent.md': intent({ title: 'Add login', status: 'implementing', size: 'change' }),
+    '/repo/changes/add-login/tasks.md': tasks([
+      { id: 'T1', kind: 'test', done: true, refs: ['capabilities/auth#AC-01'] },
+      { id: 'T2', kind: 'impl', done: false, refs: ['capabilities/auth#AC-01'] },
+    ]),
+  })
   on('agent.list', () => ({ value: [] }))
   await $.command.run({ command: 'sdd', args: 'refresh', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })
 
@@ -201,18 +180,21 @@ test('in a repo without .claude/sdd.json the system prompt gets no lead section'
   expect(sections.map(s => s.id)).toEqual(['intro'])
 })
 
-test('the bundle tool runs `sdd.py bundle` and relays its output', async ($, on) => {
+test('the bundle tool runs `sdd bundle` in-process and relays its output', async ($, on) => {
   on('session.root', () => ({ value: '/repo' }))
   on('session.cwd', () => ({ value: '/repo' }))
   on('agent.list', () => ({ value: [] }))
-  const argvs: string[][] = []
-  on('process.run', (_$, e) => {
-    argvs.push(e.argv.slice(-3))
-    return { value: { exitCode: 0, stdout: 'OK specs: 0 errors, 0 warnings\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  const repo = fakeRepo(on, {
+    '/repo/.git/HEAD': 'ref: refs/heads/main\n',
+    '/repo/.claude/sdd.json': '{}',
+    '/repo/specs/log.md': '# Update Log\n\n## 2026-01-01\n* **Creation**: Initialized OKF bundle.\n',
   })
   const ran = await $.tool.call({ tool: 'mcp__sdd__bundle', target: 'specs', fix: true })
-  expect(JSON.stringify(ran)).toContain('OK specs')
-  expect(argvs.some(a => a.join(' ') === 'bundle specs --fix')).toBe(true)
+  // the missing root index.md is the one finding, and --fix writes it
+  expect(JSON.stringify(ran)).toContain('FIXED specs/index.md: missing')
+  expect(JSON.stringify(ran)).toContain('OK specs: 0 errors, 0 warnings, 1 fixed')
+  expect(repo.files.get('/repo/specs/index.md')).toBe('---\nokf_version: "0.2"\n---\n')
+  expect(repo.ran.some(a => a.includes('python3'))).toBe(false)
 })
 
 test('`sdd bundle --fix` follows the same role rules as the bundle tool', async ($, on) => {
@@ -244,32 +226,25 @@ test('the bundle tool refuses a fix on specs from a subagent', async ($, on) => 
 
 test('the pane shows the active change in full and the others in folded status groups', async ($, on) => {
   const task = (n: number, done: boolean) => ({ id: `T${n}`, kind: 'test', done, refs: ['capabilities/p#AC-01', 'capabilities/p#AC-02'] })
-  const status = {
-    root: '/repo',
-    archived: 1,
-    changes: [
-      { id: 'agent-runtime', title: 'x', status: 'approved', size: 'change', adrs: ['ADR-0005'], tasks: [] },
-      { id: 'leader-agent', title: 'x', status: 'approved', size: 'change', adrs: [], tasks: [], requires: ['agent-runtime'] },
-      { id: 'old-idea', title: 'x', status: 'draft', size: 'change', adrs: [], tasks: [] },
-      {
-        id: 'platform-foundation',
-        title: 'Platform foundation',
-        status: 'approved',
-        size: 'change',
-        adrs: ['ADR-0001'],
-        tasks: Array.from({ length: 8 }, (_, i) => task(i + 1, i === 0)),
-      },
-    ],
-  }
-  const failed = 'ERROR changes/leader-agent/specs/capabilities/l.md: AC-01 has no **Then** line\nFAIL leader-agent: 1 error\n'
+  // leader-agent's new capability has a criterion without a Then line: its check fails
+  const capability = [
+    '---', 'type: Capability', 'title: L', 'description: Leads.', 'status: draft', '---', '', '# L', '',
+    '## Intent', '', 'As a user, I lead.', '', '## Scope', '', '- In: leading', '',
+    '## Acceptance criteria', '', '### AC-01: Leads', '', '- **Given** a team', '- **When** it starts', '',
+  ].join('\n')
   on('session.root', () => ({ value: '/repo' }))
   on('session.cwd', () => ({ value: '/repo' }))
-  const out = (stdout: string, exitCode = 0) => ({
-    value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+  fakeRepo(on, {
+    '/repo/.git/HEAD': 'ref: refs/heads/main\n',
+    '/repo/.claude/sdd.json': '{}',
+    '/repo/changes/agent-runtime/intent.md': intent({ title: 'x', status: 'approved', size: 'change', adrs: '[ADR-0005]' }),
+    '/repo/changes/leader-agent/intent.md': intent({ title: 'x', status: 'approved', size: 'change' }),
+    '/repo/changes/leader-agent/state.json': JSON.stringify({ requires: ['agent-runtime'] }),
+    '/repo/changes/leader-agent/specs/capabilities/l.md': capability,
+    '/repo/changes/old-idea/intent.md': intent({ title: 'x', status: 'draft', size: 'change' }),
+    '/repo/changes/platform-foundation/intent.md': intent({ title: 'Platform foundation', status: 'approved', size: 'change', adrs: '[ADR-0001]' }),
+    '/repo/changes/platform-foundation/tasks.md': tasks(Array.from({ length: 8 }, (_, i) => task(i + 1, i === 0))),
   })
-  on('process.run', (_$, e) =>
-    e.argv[0] === 'git' ? out('main\n') : e.argv.includes('check') ? out(failed, 1) : out(JSON.stringify(status)),
-  )
   on('agent.list', () => ({ value: [] }))
   on('clock.now', () => ({ value: 0 }))
   const presentation = { isFullscreen: false, columns: 100 }
@@ -309,25 +284,19 @@ test('the pane shows the active change in full and the others in folded status g
 })
 
 test('the active change is the one whose branch is checked out', async ($, on) => {
-  const status = {
-    root: '/repo',
-    archived: 0,
-    changes: [
-      { id: 'busy', title: 'x', status: 'implementing', size: 'change', adrs: [], tasks: [] },
-      { id: 'mine', title: 'x', status: 'draft', size: 'change', adrs: [], tasks: [], branch: 'sdd/mine' },
-    ],
-  }
   on('session.root', () => ({ value: '/repo' }))
   on('session.cwd', () => ({ value: '/repo' }))
-  on('process.run', (_$, e) => ({
-    value: {
-      exitCode: 0,
-      stdout: e.argv[0] === 'git' ? 'sdd/mine\n' : JSON.stringify(status),
-      stderr: '',
-      isStdoutTruncated: false,
-      isStderrTruncated: false,
+  fakeRepo(
+    on,
+    {
+      '/repo/.git/HEAD': 'ref: refs/heads/sdd/mine\n',
+      '/repo/.claude/sdd.json': '{}',
+      '/repo/changes/busy/intent.md': intent({ title: 'x', status: 'implementing', size: 'change' }),
+      '/repo/changes/mine/intent.md': intent({ title: 'x', status: 'draft', size: 'change' }),
+      '/repo/changes/mine/state.json': JSON.stringify({ branch: 'sdd/mine' }),
     },
-  }))
+    'sdd/mine',
+  )
   on('agent.list', () => ({ value: [] }))
   await $.command.run({ command: 'sdd', args: 'refresh', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 100 } })
 

@@ -25,9 +25,9 @@ The mod registers two tools at session start: `sdd` (seen by agents as `mcp__sdd
 
 ## Output
 
-`sdd.py`'s stdout, trimmed. If stderr is not empty, a `stderr: ...` line follows. `(no output)` if both are empty. A non-zero exit appends `(exit N)`.
+`sdd-engine.ts`'s stdout, trimmed. If stderr is not empty, a `stderr: ...` line follows. `(no output)` if both are empty. A non-zero exit appends `(exit N)`.
 
-The tool runs `python3 <plugin root>/tools/sdd.py <args>` in the session's current directory, with a 120 s timeout. After `EnterWorktree` that is the change's worktree. If `python3` cannot be started, the call is refused with `Python 3.9+ must be on PATH`.
+The tool runs the sdd engine (`tools/sdd-engine.ts`) in-process, in the session's current directory: files through `$.fs`, git and `gh` through `$.process`. After `EnterWorktree` that is the change's worktree. Nothing else needs to be installed; git calls keep a 120 s timeout.
 
 After a mutating subcommand or `check`, the band and panes refresh. Every `check` result is stored and shown in the `/sdd` pane.
 
@@ -54,7 +54,7 @@ If the tool's handler throws, the call is refused with `[sdd] the sdd tool faile
 
 ## The bundle tool
 
-`mcp__sdd__bundle` runs `sdd.py bundle <target> [--fix]` ([what it checks](bundles.md#bundle-checks)). Same working directory, Python requirement and output format as the `sdd` tool.
+`mcp__sdd__bundle` runs `sdd-engine.ts bundle <target> [--fix]` ([what it checks](bundles.md#bundle-checks)). Same working directory and output format as the `sdd` tool.
 
 ```json
 { "target": "add-login", "fix": true }

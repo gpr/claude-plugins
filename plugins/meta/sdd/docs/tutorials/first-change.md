@@ -5,7 +5,7 @@ description: Take a tiny CLI from request to merged spec with the sdd workflow -
 tags: [sdd, tutorial, getting-started]
 sources:
   - resource: ../../skills/change/SKILL.md
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../README.md
 generated:
   by: claude-code

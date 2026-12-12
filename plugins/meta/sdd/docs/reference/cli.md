@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: sdd subcommands
-description: Every subcommand of tools/sdd.py, its arguments, what it writes, and which role may run it through the sdd tool, including the bundle validator.
-tags: [sdd, reference, cli, sdd.py]
+description: Every subcommand of tools/sdd-engine.ts, its arguments, what it writes, and which role may run it through the sdd tool, including the bundle validator.
+tags: [sdd, reference, cli, sdd-engine.ts]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../hooks/guard.ts
   - resource: ../../hooks/register.tsx
 generated:
@@ -14,11 +14,11 @@ generated:
 
 # sdd subcommands
 
-Agents and the lead call `sdd.py` through the `mcp__sdd__sdd` tool, with the subcommand and its arguments as a list: `sdd check c1` is `{"args": ["check", "c1"]}`. The guard refuses `python3 .../sdd.py` from Bash for every subagent. The lead (and you, outside Claude Code) can still run `python3 <plugin>/tools/sdd.py <subcommand> ...` directly.
+Agents and the lead call the sdd engine (`tools/sdd-engine.ts`) through the `mcp__sdd__sdd` tool, with the subcommand and its arguments as a list: `sdd check c1` is `{"args": ["check", "c1"]}`. The guard refuses `node .../sdd.ts` (and `tools/sdd-engine.ts`) from Bash for every subagent. The lead (and you, outside Claude Code) can still run `node <plugin>/tools/sdd.ts <subcommand> ...` directly: the same engine on Node 22.18+ (22.6+ with `--experimental-strip-types`).
 
 **Exit codes:** `0` ok, `1` errors found, `2` usage error (unknown subcommand, bad arguments, unknown change).
 **Output:** terse, one fact per line. Problems start with `ERROR` or `WARN`; summaries with `OK` or `FAIL`.
-**Working directory:** `sdd.py` resolves the project root from the cwd at start-up; see [Configuration](configuration.md#project-root).
+**Working directory:** `sdd-engine.ts` resolves the project root from the cwd at start-up; see [Configuration](configuration.md#project-root).
 
 **Role** is who may run the subcommand through the tool ([`SDD_RULES`](sdd-tool-roles.md)). *any* means every role.
 
@@ -50,7 +50,7 @@ Agents and the lead call `sdd.py` through the `mcp__sdd__sdd` tool, with the sub
 | `delta-stub <change> <invariant> [--deprecate]` | lead, spec-author | Copies the living invariant to the change with `base:` in its front matter (and `status: deprecated`). |
 | `contract-stub <change> <kind>/<name>.<ext>` | lead, contract-designer | `api/<name>.tsp`, `cli/<name>.md` or `ui/<name>.html` (a leading `contracts_dir/` is dropped). Copies the living contract file to `changes/<change>/contracts/` with a base line (`// base: <hash>` or `<!-- base: <hash> -->`), or, when there is none, writes a new file from the kind's template. Fails if the change's file exists. |
 | `contract-stub <change> <path> --retire` | lead, contract-designer | Records `<path>@<hash>` in intent.md `retire_contracts`; `sync` deletes the living file. Fails when the living file does not exist or the change has its own copy. |
-| `contract-preview <change> [--remove]` | lead, contract-designer | Rebuilds `<worktree_dir>/sdd-<change>-contracts/`: the living contract files (only `api/*.tsp`, `cli/*.md`, `ui/*.html`; generated output and configs stay out) minus the retired ones, with the change's files (base lines dropped) over them, and `api/sdd-main.tsp` importing every TypeSpec file. Prints `dir`, the file count and `run: <contract_cmd with {dir}>`; sdd.py never runs it. `--remove` deletes the dir. |
+| `contract-preview <change> [--remove]` | lead, contract-designer | Rebuilds `<worktree_dir>/sdd-<change>-contracts/`: the living contract files (only `api/*.tsp`, `cli/*.md`, `ui/*.html`; generated output and configs stay out) minus the retired ones, with the change's files (base lines dropped) over them, and `api/sdd-main.tsp` importing every TypeSpec file. Prints `dir`, the file count and `run: <contract_cmd with {dir}>`; sdd-engine.ts never runs it. `--remove` deletes the dir. |
 | `contract-diff <change>` | everyone | Per contract file `ADDED` (the file, up to 60 lines), `MODIFIED` (a unified diff against the living file, base line left out), `UNCHANGED`, and `RETIRED`. What the lead shows at Gate 1. |
 | `adr-new <title> [--supersedes ADR-NNNN]` | lead, spec-author | Creates `adrs/NNNN_<slug>.md` from the ADR template (the repo's `adrs/.templates/` copy if present) with the next free number, `status: draft`, `decided:` today, and `supersedes: [<concept id>]`. The slug is the title lower-cased, non-alphanumerics folded to `_`, 50 chars max. The superseded ADR must exist. Refreshes `adrs/index.md`. |
 | `adr-accept <ADR-NNNN>` | lead | `draft` → `stable`, `decided:` today. Each ADR it supersedes becomes `deprecated` with `superseded_by:`. Appends to `adrs/log.md` and refreshes the index. Accepting a stable ADR is a no-op; any other status is an error. `sync` does this for the ADRs listed in `intent.md`. |
@@ -64,7 +64,7 @@ Agents and the lead call `sdd.py` through the `mcp__sdd__sdd` tool, with the sub
 | `context <change> --contract` | any | The contract-designer's bundle: `surface`, `contracts_dir` and `contract_cmd`; the criteria the change adds or modifies; the contract files citing them or the touched capabilities' other criteria, in full, and the paths of the others; the retired ones. |
 | `bundle <specs\|adrs\|change> [--fix]` | any; `--fix` on `specs` or `adrs`: lead; `--fix` on a change: lead, spec-author | Validates an OKF bundle: `specs/`, `adrs/` or `changes/<change>/`, see [OKF bundles](bundles.md#bundle-checks). Prints `FIXED`, `WARN`, `ERROR` lines then `OK|FAIL <target>: <n> errors, <n> warnings` (`, <n> fixed` with `--fix`). `--fix` repairs findings marked `[fixable]` and is idempotent. Exit 1 on any ERROR. The same check is the `mcp__sdd__bundle` tool ([roles](sdd-tool-roles.md#the-bundle-tool)). |
 | `freeze <change> [--after-code]` | lead | Writes `changes/<change>/frozen.json` ([format](file-formats.md#frozenjson)): sha256 of every file under the acceptance dir, tests, helpers and fixtures alike (git's view: ignored files, dot-dirs, `__pycache__`, `node_modules` and `*.pyc` are left out), and the merge-base with `origin/<base>`. Fails (exit 1) if no file there cites one of the change's test units. Re-running replaces the snapshot. The lead runs it once after each batch of test tasks. When the change has Baseline criteria and their test files are new or changed, it records `baseline: {commit, files}` in `state.json`, where `commit` is the merge-base with `origin/<base>`. It refuses (exit 1, nothing written) once files outside `changes/`, the acceptance dir, `specs/`, `adrs/`, `.claude/` and `.gitignore` differ from that commit; `--after-code` (the lead, on a reopen) freezes anyway with a WARN. Without git or an origin base: `WARN no git base`, nothing recorded. A Baseline test file that also cites a non-Baseline unit gets a WARN: the base run runs whole files. |
-| `baseline-tree <change> [--remove] [--link PATH ...]` | lead, verifier | Needs the `baseline` record. Creates a detached worktree `<worktree_dir>/sdd-<change>-baseline` at the recorded commit, copies the current acceptance dir into it, symlinks `node_modules`, `.venv`, `venv` and each `--link` path (inside the repo) from the change's tree, and prints `worktree`, `commit`, `files`, `linked` and `run: <acceptance_cmd with the Baseline files>`. sdd.py never runs it. `--remove` deletes the worktree. |
+| `baseline-tree <change> [--remove] [--link PATH ...]` | lead, verifier | Needs the `baseline` record. Creates a detached worktree `<worktree_dir>/sdd-<change>-baseline` at the recorded commit, copies the current acceptance dir into it, symlinks `node_modules`, `.venv`, `venv` and each `--link` path (inside the repo) from the change's tree, and prints `worktree`, `commit`, `files`, `linked` and `run: <acceptance_cmd with the Baseline files>`. sdd-engine.ts never runs it. `--remove` deletes the worktree. |
 | `verify-frozen <change>` | any | Re-hashes the acceptance dir. `ERROR <file> modified after freeze`, `deleted after freeze` or `added after freeze`. Files a test run writes (`.pyc`, `.log`, `.tmp`, `junit*.xml`, `coverage*`, caches, dot-paths) and git-ignored files are not part of the set. A difference is accepted, with `WARN  <file> <what> by origin/<base> after freeze (accepted)`, only when the file is exactly as the local `origin/<base>` has it and the base changed it since the recorded commit (a base merge brought it in). Summary `OK|FAIL <n> frozen file(s), <n> tampered`. Exit 1 if `frozen.json` is missing or anything was tampered. A pre-v2 `frozen.json` (a flat map) is checked file by file, without the added-file check. |
 
 ### check rules
@@ -124,11 +124,11 @@ These need git with a remote named `origin`; the PR steps need an authenticated 
 | `resume <change> [--pr N]` | lead | Finds the branch (from `state.json`, else `<branch_prefix><change>`, or via `gh pr view N`), fetches it, reuses its worktree or creates one, fast-forwards it (`git pull --ff-only`), prints `worktree`, `branch`, `pr`, `status`, `phase <p>: <step>`. With requires: prints their states, and exits 1 with `blocked` / `next:` if any is unmerged, or merges `origin/<base>` in if one is missing. Ends with `next: EnterWorktree path=...`. With `in_place`, it checks the branch out in this checkout (refusing while it is dirty, unless already on the branch) and ends with `next: continue in this checkout (in_place)`. |
 | `finish <change>` | lead | After `sync`: on the change's branch, sets the archived `state.json` phase to `done`, commits `chore(sdd): sync <change>`, fetches `origin/<base>` and merges it in if it moved since the sync (a git conflict aborts the merge and points to [Conflict after sync](../how-to/resolve-sync-conflict.md#conflict-after-sync)), pushes, runs `gh pr ready`. Prints a WARN instead of failing if `gh` cannot mark it ready. Merging stays with you. |
 
-Only `sdd.py` writes `state.json` (`start`, `checkpoint`, `set-pr`, `requires`, `finish`, and `freeze` for the Baseline record); the guard refuses every other write.
+Only `sdd-engine.ts` writes `state.json` (`start`, `checkpoint`, `set-pr`, `requires`, `finish`, and `freeze` for the Baseline record); the guard refuses every other write.
 
 ## Related
 
 - [sdd tool roles](sdd-tool-roles.md)
 - [File formats](file-formats.md)
 - [OKF bundles](bundles.md)
-- [Why sdd.py exists](../explanation/determinism.md)
+- [Why sdd-engine.ts exists](../explanation/determinism.md)

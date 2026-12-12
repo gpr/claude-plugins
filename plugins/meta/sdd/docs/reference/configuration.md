@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Configuration
-description: Keys of .claude/sdd.json with defaults, how sdd.py finds the project root, and the plugin's runtime requirements.
+description: Keys of .claude/sdd.json with defaults, how sdd-engine.ts finds the project root, and the plugin's runtime requirements.
 tags: [sdd, reference, configuration]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../hooks/guard.ts
   - resource: ../../README.md
 generated:
@@ -33,13 +33,13 @@ Created by `sdd init` with every key below except `req_id_pattern`; `sdd init ke
 | `contracts_dir` | `contracts` | living contract files (`api/`, `cli/`, `ui/`), written by `sync`; other files there (tspconfig, emitter output) are yours |
 | `contract_cmd` | `""` | how the contract-designer validates the contracts as the change leaves them; `{dir}` is the dir `sdd contract-preview` builds, e.g. `npx tsp compile {dir}/api/sdd-main.tsp --no-emit`; empty: not validated |
 
-`acceptance_cmd`, `unit_cmd` and `contract_cmd` are read by the agents through `sdd config`; `sdd.py` itself never runs them. Set them for your stack, for example `"acceptance_cmd": "npx vitest run {files}"`.
+`acceptance_cmd`, `unit_cmd` and `contract_cmd` are read by the agents through `sdd config`; `sdd-engine.ts` itself never runs them. Set them for your stack, for example `"acceptance_cmd": "npx vitest run {files}"`.
 
 The guard reads the `specs_dir`, `changes_dir`, `adr_dir`, `acceptance_dir` and `contracts_dir` keys (trimmed, `./` and trailing `/` removed). An unreadable or invalid file falls back to the defaults.
 
 ## Project root
 
-`sdd.py` looks from the cwd up to the enclosing git root, and takes the nearest directory that has:
+`sdd-engine.ts` looks from the cwd up to the enclosing git root, and takes the nearest directory that has:
 
 1. `.claude/sdd.json`, else
 2. a `changes/` or `specs/` directory, else
@@ -51,7 +51,8 @@ Nothing above the git root counts. Inside a change worktree, the root is the wor
 
 | Need | For |
 |---|---|
-| Python 3.9+ as `python3` on PATH, no dependencies | everything |
+| nothing: the engine runs inside the mod (POSIX `mkdir`, `cp`, `rm`, `ln` for directory work) | everything in Claude Code |
+| Node 22.18+ | running `node tools/sdd.ts` from a shell (CI, the eval fixture) |
 | git, remote `origin`, `.claude/sdd.json` committed on the base branch | `start`, `checkpoint`, `resume`, `requires`, `deps`, `finish` |
 | `gh`, authenticated | opening the draft PR (`start`), `resume --pr`, marking it ready (`finish`) |
 | the TypeSpec compiler (`@typespec/compiler`, `@typespec/http`), optional | `contract_cmd` on `api/*.tsp` contract files |

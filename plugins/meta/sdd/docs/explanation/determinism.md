@@ -1,10 +1,10 @@
 ---
 type: Explanation
-title: Why sdd.py exists
+title: Why sdd-engine.ts exists
 description: Why spec merging, conflict detection, traceability and test freezing live in a deterministic script instead of in agent prompts.
 tags: [sdd, explanation, determinism, sync, traceability]
 sources:
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../tests/test_sdd.py
   - resource: ../../README.md
 generated:
@@ -12,9 +12,9 @@ generated:
   at: 2026-10-18T00:00:00Z
 ---
 
-# Why sdd.py exists
+# Why sdd-engine.ts exists
 
-A language model is good at writing a requirement. It is bad at copying one exactly: it rephrases, drops a clause, or reorders criteria. In a workflow where the spec is the contract, a silent paraphrase is a bug nobody reviewed. So every operation that must be exact is done by `tools/sdd.py`, a plain Python script with no model calls, and agents only read its terse output.
+A language model is good at writing a requirement. It is bad at copying one exactly: it rephrases, drops a clause, or reorders criteria. In a workflow where the spec is the contract, a silent paraphrase is a bug nobody reviewed. So every operation that must be exact is done by `tools/sdd-engine.ts`, a plain TypeScript module with no model calls (the mod runs it in-process), and agents only read its terse output.
 
 ## Sync merges by id, never by prose
 
@@ -64,7 +64,7 @@ One window remains: both changes sync before either is merged, while both PRs ar
 
 ## Git and gh calls are scripted too
 
-Branch, worktree, commit, push, PR creation, dependency checks and the base merge all live in `sdd.py`. They are tested against a real bare `origin` with a fake `gh`. A phase is recorded only together with a commit and a push, so the stored state never gets ahead of what is on the remote.
+Branch, worktree, commit, push, PR creation, dependency checks and the base merge all live in `sdd-engine.ts`. They are tested against a real bare `origin` with a fake `gh`. A phase is recorded only together with a commit and a push, so the stored state never gets ahead of what is on the remote.
 
 ## Terse on purpose
 

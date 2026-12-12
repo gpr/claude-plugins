@@ -5,7 +5,7 @@ description: Current limitations of the sdd plugin and their workarounds.
 tags: [sdd, reference, limits]
 sources:
   - resource: ../../README.md
-  - resource: ../../tools/sdd.py
+  - resource: ../../tools/sdd-engine.ts
   - resource: ../../hooks/guard.ts
 generated:
   by: claude-code
@@ -27,3 +27,4 @@ generated:
 | The `init` survey is a heuristic: names, file patterns and Status/Decision headings, 4 levels deep. | The lead still asks Explore how the tests run; set the `*_dir` keys yourself if nothing is found. |
 | Front matter is parsed line by line, not as YAML. | Keep `key: value` lines and inline `[a, b]` lists. |
 | Acceptance coverage is a text search for the exact citation (`capabilities/<id>#AC-NN`, `invariants/<id>`). | Cite it in a comment or docstring; a test name cannot hold `/` or `#`. |
+| The in-mod engine does directory work (create, copy, delete, symlink) with POSIX `mkdir`, `cp`, `rm` and `ln`, and treats paths as POSIX. Native Windows (outside WSL) is untested. | Use macOS, Linux or WSL. |

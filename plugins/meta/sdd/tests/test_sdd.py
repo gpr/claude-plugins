@@ -1,7 +1,7 @@
-"""Black-box tests for tools/sdd.py.
+"""Black-box tests for the sdd engine (tools/sdd-engine.ts), through its CLI tools/sdd.ts.
 
-sdd.py resolves its root and config at import time from the cwd, so every test runs it
-as a subprocess inside a throwaway git repo, the way the `sdd` tool calls it.
+The engine resolves its root and config from the cwd, so every test runs it as a subprocess
+inside a throwaway git repo.
 
 Run: python3 -m unittest discover -s plugins/meta/sdd/tests -p 'test_*.py'
 """
@@ -20,7 +20,9 @@ import textwrap
 import unittest
 from pathlib import Path
 
-SDD = Path(__file__).resolve().parent.parent / "tools" / "sdd.py"
+SDD = Path(__file__).resolve().parent.parent / "tools" / "sdd.ts"
+# the engine's CLI: Node 22.18+ runs the TypeScript as it is (SDD_NODE picks another binary)
+SDD_CMD = [os.environ.get("SDD_NODE", "node"), str(SDD)]
 OKF = shutil.which("okf")
 
 FM = """\
@@ -165,7 +167,7 @@ class SddCase(unittest.TestCase):
 
     # ---------------------------------------------------------------- helpers --
     def sdd(self, *args: str) -> tuple[int, str]:
-        p = subprocess.run([sys.executable, str(SDD), *args], cwd=self.root,
+        p = subprocess.run([*SDD_CMD, *args], cwd=self.root,
                            capture_output=True, text=True, timeout=30, env=self.env)
         return p.returncode, p.stdout + p.stderr
 
@@ -250,7 +252,7 @@ class TestInitConfigNew(SddCase):
     def test_root_found_from_subdirectory(self):
         sub = self.root / "src" / "deep"
         sub.mkdir(parents=True)
-        p = subprocess.run([sys.executable, str(SDD), "config"], cwd=sub,
+        p = subprocess.run([*SDD_CMD, "config"], cwd=sub,
                            capture_output=True, text=True)
         self.assertEqual(Path(json.loads(p.stdout)["root"]).resolve(), self.root.resolve())
 
@@ -317,7 +319,7 @@ class TestInitBrownfield(unittest.TestCase):
         shutil.rmtree(self.root, ignore_errors=True)
 
     def sdd(self, *args: str) -> tuple[int, str]:
-        p = subprocess.run([sys.executable, str(SDD), *args], cwd=self.root,
+        p = subprocess.run([*SDD_CMD, *args], cwd=self.root,
                            capture_output=True, text=True, timeout=30)
         return p.returncode, p.stdout + p.stderr
 
@@ -1243,7 +1245,7 @@ esac
 
 
 class GitCase(unittest.TestCase):
-    """sdd.py against a real clone with a bare origin and a fake `gh` first on PATH."""
+    """sdd against a real clone with a bare origin and a fake `gh` first on PATH."""
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="sdd-git-")).resolve()
@@ -1276,7 +1278,7 @@ class GitCase(unittest.TestCase):
         return p.stdout.strip()
 
     def sdd(self, *args: str, cwd: Path | None = None) -> tuple[int, str]:
-        p = subprocess.run([sys.executable, str(SDD), *args], cwd=cwd or self.root,
+        p = subprocess.run([*SDD_CMD, *args], cwd=cwd or self.root,
                            capture_output=True, text=True, env=self.env, timeout=60)
         return p.returncode, p.stdout + p.stderr
 

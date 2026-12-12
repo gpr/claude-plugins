@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-08
+
+**Update** The spec tool is TypeScript and runs inside the mod. `tools/sdd.py` became `tools/sdd-engine.ts`, one file with no imports and the same commands, output and exit codes; `hooks/host.ts` runs it in-process on `$.fs` and `$.process`, so users need no Python. `tools/sdd.ts` runs the same engine from a shell on Node 22.18+ for CI and the eval fixture. The Python suite (192 cases) now drives the engine through that CLI; Python is a test-only dependency. `verify-frozen` compares git blob ids instead of hashing `git show` output (same verdicts). The guard also refuses running `tools/sdd.ts` or `tools/sdd-engine.ts` from Bash. Updated: architecture, testing, keep-in-sync, cli, sdd-tool-roles, install-and-configure, run-verify-frozen-in-ci, determinism, README, CLAUDE.md, and the `sdd.py` mentions across docs.
+
 ## 2026-12-05
 
 **Update** The lead section is added only in a repo with `.claude/sdd.json` (in the session's cwd or project root). Elsewhere the main conversation stays plain and `/sdd:change` runs the first-use setup. The `change` skill's description says the same. Updated: lead-as-main-conversation, install-and-configure, README, `skills/change`.
