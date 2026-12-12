@@ -2,6 +2,15 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## sdd-0.15.0 - 2026-12-12
+#### Features
+- (**sdd**) run the spec tool in-process in the mod - (34447a4) - Claude, *Claude Opus 5.5*
+- (**sdd**) port the spec tool to a TypeScript engine with a Node CLI - (f2f8193) - Claude, *Claude Opus 5.5*
+#### Refactoring
+- (**sdd**) drop sdd.py; CI, eval fixture and docs use the TS engine - (8b520a0) - Claude, *Claude Opus 5.5*
+
+- - -
+
 ## sdd-0.14.3 - 2026-12-08
 #### Bug Fixes
 - (**sdd**) add the lead section only in repos with .claude/sdd.json - (02c1724) - Claude, *Claude Opus 5.5*
