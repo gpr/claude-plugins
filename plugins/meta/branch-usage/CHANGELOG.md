@@ -2,6 +2,14 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## branch-usage-0.3.0 - 2026-12-12
+#### Features
+- (**branch-usage**) keep usage in the plugin data folder, per repository - (292eca6) - Claude, *Claude Opus 5.5*
+#### Refactoring
+- (**branch-usage**) harden the move of legacy usage and long project keys - (8463e98) - Claude, *Claude Opus 5.5*
+
+- - -
+
 ## branch-usage-0.2.0 - 2026-12-02
 #### Features
 - (**branch-usage**) track cost per skill (#43) - (32be773) - Grégory R.
