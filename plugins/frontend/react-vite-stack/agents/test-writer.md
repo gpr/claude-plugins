@@ -25,5 +25,5 @@ Don't pad with redundant assertions. One assertion per behavior.
 - RTL queries by role > label > text > testid
 - `await screen.findBy*` for async — never `waitForTimeout`
 - Fresh `QueryClient` per test
-- Mock Clerk via `vi.mock('@clerk/clerk-react', ...)` returning the minimum surface needed
+- Mock whichever Clerk package `package.json` uses (`@clerk/react` or `@clerk/clerk-react`) via `vi.mock`, returning the minimum surface needed
 - Mock network with MSW handlers; never stub `fetch` directly

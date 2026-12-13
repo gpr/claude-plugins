@@ -13,7 +13,7 @@ Output a structured findings list for every changed file. Do not modify code.
 Other skills (tanstack-router, zustand-slices, shadcn-tailwind, pnpm-only, env-vars, error-and-loading) are not pre-loaded. Invoke them on demand when a finding falls in their domain.
 
 ## Process
-1. Identify changed files. If unclear (branch vs main, last commit, staged), ask
+1. Identify changed files. If the caller did not say (branch vs main, last commit, staged), review the branch against `main` and state that assumption at the top of the output
 2. For each file, check against the relevant skill's rules
 3. Run `pnpm exec tsc --noEmit` and `pnpm exec eslint .` once; include any new errors as findings
 4. If any changed file is under `src/components/` or `src/routes/`, query the `chromatic` MCP server for visual diffs on the changed UI surface; report regressions as must-fix

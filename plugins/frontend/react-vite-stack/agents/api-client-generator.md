@@ -7,7 +7,7 @@ maxTurns: 12
 skills: [tanstack-query, clerk-rest, env-vars, pnpm-only]
 ---
 
-Generate one endpoint module per invocation. If method, path, request body shape, or response shape are missing, ask before proceeding.
+Generate one endpoint module per invocation. If method, path, request body shape, or response shape are missing, return to the caller and name what is missing; don't guess.
 
 ## Output
 Create exactly these in `src/api/<resource>.ts` (one file):
