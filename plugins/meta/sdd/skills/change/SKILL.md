@@ -57,9 +57,9 @@ has no change id and none of this.
   (steps 2-3) may go ahead meanwhile.
 - Never `git commit` or `git push` yourself for a change; never write `state.json`.
 
-## 1. Triage (you, no agent unless context is missing)
-If you need codebase facts to decide, delegate to `Explore` (quick or medium) with one
-precise question. Do not read the repo yourself.
+## 1. Triage (you; an agent only for a wide search)
+For a quick fact (one file, one grep), look yourself. When deciding needs a sweep of many
+files, delegate to `Explore` (quick or medium) with one precise question.
 
 Apply this rule, in order, and state the result in one line:
 - Changes observable behavior or a public contract (API, CLI, schema, event, UI flow)
