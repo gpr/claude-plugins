@@ -90,10 +90,10 @@ After applying these standards, confirm:
 **Scenario**: Existing Python project with `requirements.txt` and no linting.
 
 1. `uv init` (creates `pyproject.toml` if missing)
-2. `uv add --dev pytest pytest-cov ruff prek`
+2. `uv add --dev pytest pytest-cov ruff prek bandit`
 3. Add `[tool.ruff]` section to `pyproject.toml`
 4. Create `.pre-commit-config.yaml` with ruff hooks
-5. `uv runprek install`
+5. `uv run prek install`
 6. `uv run ruff check . --fix` to auto-fix existing issues
 7. `uv run ruff format .` to format the codebase
 8. Commit the configuration files
