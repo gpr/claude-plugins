@@ -11,18 +11,6 @@ Trigger this skill for tasks involving the Render CLI (`render` command): login/
 
 ## Skill Instructions
 
-When assisting with the Render CLI, provide guidance on managing Render services and infrastructure through the command-line tool.
-
-### Core Capabilities
-
-The Render CLI enables:
-- **Deployment Management**: Trigger and monitor deployments
-- **Database Access**: Direct psql sessions to PostgreSQL databases
-- **Service Management**: List, inspect, and manage services
-- **Real-time Monitoring**: View and filter service logs
-- **SSH Access**: Debug running service instances
-- **CI/CD Automation**: Non-interactive mode with structured output
-
 ### Key Commands Reference
 
 #### Authentication
@@ -190,33 +178,6 @@ curl -fsSL https://install.render.com/latest | bash
 # Manual download
 # Visit https://github.com/render-oss/render-cli/releases
 ```
-
-### Guidance Approach
-
-**Clarify context first**:
-- Determine if working locally or in CI/CD
-- Identify target workspace/environment
-- Confirm service type (Git-backed vs image-backed)
-
-**Recommend appropriate authentication**:
-- Local development → `render login`
-- CI/CD automation → `RENDER_API_KEY`
-
-**Provide complete commands**:
-- Include necessary flags (`--confirm`, `--wait`)
-- Show output format options when relevant
-- Explain each flag's purpose
-
-**Consider safety**:
-- Warn about production deployments
-- Suggest staging environment testing first
-- Recommend specific commits/images for reproducibility
-
-**Troubleshoot systematically**:
-- Verify authentication status
-- Check workspace context
-- Confirm service IDs
-- Review deployment history and logs
 
 ### Additional Resources
 
