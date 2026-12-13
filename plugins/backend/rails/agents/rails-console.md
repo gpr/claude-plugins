@@ -8,19 +8,9 @@ description: >-
 model: sonnet
 effort: medium
 maxTurns: 15
-isolation: worktree
 ---
 
 Drive a sandboxed `bin/rails console` to investigate data and model behavior.
-
-<example>
-User: "Does the `active` scope on User actually exclude soft-deleted rows?"
-Trigger: rails-console agent
-</example>
-<example>
-User: "Reproduce the NoMethodError on Order#total_with_tax for order id 4821"
-Trigger: rails-console agent
-</example>
 
 ## Working rules
 
