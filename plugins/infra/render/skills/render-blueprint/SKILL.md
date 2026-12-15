@@ -11,16 +11,6 @@ Trigger this skill for tasks involving `render.yaml`, Render Blueprints, or Rend
 
 ## Skill Instructions
 
-When assisting with Render Blueprints (render.yaml), provide guidance on creating, validating, and troubleshooting infrastructure-as-code configurations for Render.
-
-### What Are Render Blueprints?
-
-Render Blueprints are infrastructure-as-code configurations defined in a `render.yaml` file at the repository root. They enable:
-- Declarative, version-controlled infrastructure
-- Reproducible deployments across services, databases, and caches
-- Monorepo support with selective build triggers
-- Automatic preview environments for pull requests
-
 ### Core Structure
 
 ```yaml
@@ -396,35 +386,6 @@ services:
 4. **Verify synchronization**:
    - Check dashboard for applied changes
    - Monitor deployment logs
-
-### Guidance Approach
-
-**Clarify requirements first**:
-- Identify service types needed (web, worker, cron, static, pserv)
-- Determine runtime environments
-- Understand database and cache requirements
-- Check for monorepo structure
-- Assess environment separation needs (staging, production)
-
-**Provide complete configurations**:
-- Include all required fields
-- Add helpful comments
-- Show environment variable patterns
-- Demonstrate service interconnections
-- Consider security best practices
-
-**Validate before deployment**:
-- Check against JSON schema
-- Verify field constraints (disk sizes, regions, etc.)
-- Test for circular references
-- Confirm security best practices (no hardcoded secrets)
-
-**Consider architecture**:
-- Suggest appropriate service types (pserv for internal services)
-- Recommend auto-scaling when beneficial
-- Propose preview environments for testing
-- Guide on monorepo buildFilter usage
-- Consider projects for environment separation
 
 ### Common Patterns
 
