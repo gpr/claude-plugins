@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## rails-api-backend-0.1.2 - 2026-12-15
+#### Bug Fixes
+- (**rails-api-backend**) refresh CLAUDE.md layout and trim agent prompts - (3c242ee) - Claude, *Claude Opus 5.5*
+
+- - -
+
 ## rails-api-backend-0.1.1 - 2026-10-24
 #### Bug Fixes
 - align plugin instructions with Opus 5.5 prompting guide (#27) - (fe5dee0) - Grégory R.
