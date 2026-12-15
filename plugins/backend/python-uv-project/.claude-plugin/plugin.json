@@ -1,6 +1,6 @@
 {
   "name": "python-uv-project",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Opinionated Python uv development environment with pyright LSP, ruff auto-formatting/linting, and automatic test execution for uv-managed projects",
   "author": {
     "name": "Gregory Romé",
