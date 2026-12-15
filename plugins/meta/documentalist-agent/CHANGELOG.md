@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## documentalist-agent-0.3.2 - 2026-12-15
+#### Refactoring
+- (**documentalist-agent**) replace the "fast agent" preamble with one line - (3d7ac17) - Claude, *Claude Opus 5.5*
+
+- - -
+
 ## documentalist-agent-0.3.1 - 2026-10-24
 #### Bug Fixes
 - align plugin instructions with Opus 5.5 prompting guide (#27) - (fe5dee0) - Grégory R.
