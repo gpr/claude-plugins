@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## sdd-0.15.1 - 2026-12-15
+#### Refactoring
+- (**sdd**) let the lead look up a quick triage fact itself - (58e63f4) - Claude, *Claude Opus 5.5*
+
+- - -
+
 ## sdd-0.15.0 - 2026-12-12
 #### Features
 - (**sdd**) run the spec tool in-process in the mod - (34447a4) - Claude, *Claude Opus 5.5*
