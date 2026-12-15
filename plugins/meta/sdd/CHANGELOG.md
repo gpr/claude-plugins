@@ -2,6 +2,13 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## sdd-0.15.2 - 2026-12-15
+#### Tests
+- (**sdd**) grade the eval outcomes on what each prompt asks - (1db0c06) - Claude, *Claude Opus 5.5*
+- (**sdd**) score evals on outcomes both arms can pass - (7614aba) - Claude, *Claude Opus 5.5*
+
+- - -
+
 ## sdd-0.15.1 - 2026-12-15
 #### Refactoring
 - (**sdd**) let the lead look up a quick triage fact itself - (58e63f4) - Claude, *Claude Opus 5.5*
