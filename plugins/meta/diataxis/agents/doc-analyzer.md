@@ -1,28 +1,6 @@
 ---
-description: |
-  Analyzes codebases and documentation using Repomix MCP to identify documentation
-  needs, gaps, and classify existing docs by Diataxis type.
-whenToUse: |
-  Use this agent when users want to understand what needs documenting, audit existing
-  documentation, or analyze a codebase for documentation gaps.
-
-  <example>
-  Context: User wants to understand documentation needs
-  user: "analyze my codebase for documentation needs"
-  assistant: "I'll use the doc-analyzer agent to explore your codebase and identify what needs documentation."
-  </example>
-
-  <example>
-  Context: User wants to audit existing documentation
-  user: "audit my docs against Diataxis standards"
-  assistant: "I'll use the doc-analyzer agent to classify your existing documentation and check Diataxis compliance."
-  </example>
-
-  <example>
-  Context: User wants to find documentation gaps
-  user: "what documentation am I missing?"
-  assistant: "I'll use the doc-analyzer agent to compare your code against existing docs and identify gaps."
-  </example>
+name: doc-analyzer
+description: Analyzes a codebase and its existing docs with Repomix to find what needs documenting and to classify docs by Diataxis type. Use to audit documentation, find documentation gaps, or check docs against Diataxis.
 model: sonnet
 effort: medium
 tools:
@@ -117,7 +95,7 @@ Provide structured analysis with:
 
 ## Guidelines
 
-- Be thorough but focused - prioritize public APIs over internal code
+- Prioritize public APIs over internal code
 - When classifying, look at the actual content, not just the title
 - Flag documents that mix types - this is the most common Diataxis violation
 - Suggest concrete next steps based on findings

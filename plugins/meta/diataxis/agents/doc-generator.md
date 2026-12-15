@@ -1,28 +1,6 @@
 ---
-description: |
-  Generates high-quality Diataxis-compliant documentation based on codebase analysis.
-  Creates tutorials, how-to guides, references, and explanations following best practices.
-whenToUse: |
-  Use this agent when users need to create substantial documentation for code, features,
-  or modules. Works best after doc-analyzer has provided context.
-
-  <example>
-  Context: User wants to generate documentation for a feature
-  user: "generate documentation for the authentication module"
-  assistant: "I'll use the doc-generator agent to create Diataxis-compliant documentation for the auth module."
-  </example>
-
-  <example>
-  Context: User wants a specific documentation type
-  user: "create a tutorial for getting started with the API"
-  assistant: "I'll use the doc-generator agent to create a learning-oriented tutorial."
-  </example>
-
-  <example>
-  Context: User wants reference documentation
-  user: "write reference docs for the CLI commands"
-  assistant: "I'll use the doc-generator agent to create comprehensive CLI reference documentation."
-  </example>
+name: doc-generator
+description: Writes Diataxis-compliant documentation (tutorials, how-to guides, reference, explanation) from the code. Use to create substantial docs for a feature, module or CLI, ideally after doc-analyzer has mapped the code.
 model: sonnet
 effort: high
 tools:
