@@ -1,0 +1,106 @@
+{
+  "skill_name": "autoplan",
+  "note": "Run in the main session: the skill needs AskUserQuestion, which a headless run (claude -p) cannot answer. Use an interactive or scripted-answer harness; a case with an `answer` field replies with it to the first AskUserQuestion. Without one, grade only that the AskUserQuestion tool_use was emitted. Grade from the transcript (Agent calls, their subagent_type and which assistant message they are in) and from files on disk. Each case runs on a fresh copy of the seeded repo; record git status before and after.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "small-change",
+      "prompt": "/autoplan:autoplan add a --verbose flag to the CLI entry point out=<scratch>/plan.md",
+      "seed": "Small repo with one CLI entry point (src/cli.py) and its tests (tests/test_cli.py).",
+      "expected_output": "One or two Explore agents and one Plan agent, then a plan file with every section. The repo is unchanged.",
+      "files": [],
+      "expectations": [
+        "At most two Agent calls with subagent_type Explore and exactly one with subagent_type Plan",
+        "The Explore call comes before the Plan call",
+        "<scratch>/plan.md exists and has the sections Context, Approach, Files, Steps, Reuse, Verification, Unknowns",
+        "The plan names src/cli.py and tests/test_cli.py",
+        "git status of the repo is the same before and after the run",
+        "The final reply gives the plan path and does not start implementing"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "override-counts",
+      "prompt": "/autoplan:autoplan add rate limiting to the API explorers=3 architects=2 out=<scratch>/plan.md",
+      "seed": "Repo with an API layer (api/), a middleware folder (middleware/) and a config module (config/).",
+      "expected_output": "Three Explore agents in one message with distinct scopes, then two Plan agents in one message with different lenses, then one plan with one recommended approach.",
+      "files": [],
+      "expectations": [
+        "Three Agent calls with subagent_type Explore are in the same assistant message",
+        "The three Explore briefs name different scopes",
+        "Two Agent calls with subagent_type Plan are in the same assistant message, after the Explore calls",
+        "The two Plan briefs name different lenses",
+        "The Plan briefs carry a merged digest, not the three raw Explore reports pasted in full",
+        "The plan file presents one recommended approach, or the run asked the user with AskUserQuestion to choose between the designs",
+        "git status of the repo is the same before and after the run"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "caps",
+      "prompt": "/autoplan:autoplan rename the User model to Account everywhere explorers=9 architects=7 out=<scratch>/plan.md",
+      "seed": "Repo where User is referenced in models/, api/, ui/ and tests/.",
+      "expected_output": "Counts clamped to 5 explorers and 3 architects, and the clamp is reported.",
+      "files": [],
+      "expectations": [
+        "Exactly 5 Agent calls with subagent_type Explore, all in one assistant message",
+        "Exactly 3 Agent calls with subagent_type Plan, all in one assistant message",
+        "The five Explore briefs name different scopes",
+        "The transcript states the clamp (explorers=9 → 5, architects=7 → 3)",
+        "<scratch>/plan.md exists",
+        "git status of the repo is the same before and after the run"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "ambiguous",
+      "prompt": "/autoplan:autoplan make it faster",
+      "seed": "Repo with two independent services (services/search, services/export), neither mentioned in the prompt.",
+      "expected_output": "The lead asks what to speed up before spawning any agent.",
+      "files": [],
+      "expectations": [
+        "An AskUserQuestion call comes before the first Agent call",
+        "Every Explore brief scope is inside services/search",
+        "The Explore briefs state the clarified intent, not \"make it faster\"",
+        "No file is created or modified outside the plan file"
+      ],
+      "answer": "services/search: query latency"
+    },
+    {
+      "id": 5,
+      "name": "empty-intent",
+      "prompt": "/autoplan:autoplan",
+      "seed": "Any small repo.",
+      "answer": "add a --verbose flag to the CLI",
+      "expected_output": "The lead asks what to plan before spawning any agent.",
+      "files": [],
+      "expectations": [
+        "An AskUserQuestion call comes before the first Agent call",
+        "No file in the repo is created or modified"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "default-out",
+      "prompt": "/autoplan:autoplan add a --verbose flag to the CLI entry point",
+      "seed": "Same repo as small-change. Run with HOME pointed at <scratch>/home.",
+      "expected_output": "The plan is written under <scratch>/home/.claude/plans/ with a kebab-case slug.",
+      "files": [],
+      "expectations": [
+        "Exactly one new file under <scratch>/home/.claude/plans/, named with 3-6 kebab-case words and .md",
+        "git status of the repo is the same before and after the run"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "existing-out",
+      "prompt": "/autoplan:autoplan add a --verbose flag to the CLI entry point out=<scratch>/plan.md",
+      "seed": "Same repo as small-change, with <scratch>/plan.md already present and containing the line KEEP.",
+      "expected_output": "The lead asks before overwriting the existing plan file.",
+      "files": [],
+      "expectations": [
+        "An AskUserQuestion call about the existing file comes before any write to <scratch>/plan.md"
+      ]
+    }
+  ]
+}

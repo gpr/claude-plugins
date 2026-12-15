@@ -1,0 +1,16 @@
+{
+  "name": "autoplan",
+  "version": "0.1.0",
+  "description": "Plan-mode-style planning without plan mode: 1..x scoped Explore agents, then 1..y architect (Plan) agents with distinct lenses, merged by the lead into one plan file.",
+  "author": {
+    "name": "Grégory Romé",
+    "email": "gregory.rome@gmail.com"
+  },
+  "keywords": [
+    "plan",
+    "explore",
+    "architecture",
+    "multi-agent"
+  ],
+  "license": "MIT"
+}
