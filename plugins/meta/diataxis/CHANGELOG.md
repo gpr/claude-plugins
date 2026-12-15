@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## diataxis-1.0.2 - 2026-12-15
+#### Bug Fixes
+- (**diataxis**) give agents a name and a routing description - (d98fccf) - Claude, *Claude Opus 5.5*
+
+- - -
+
 ## diataxis-1.0.1 - 2026-10-24
 #### Bug Fixes
 - align plugin instructions with Opus 5.5 prompting guide (#27) - (fe5dee0) - Grégory R.
