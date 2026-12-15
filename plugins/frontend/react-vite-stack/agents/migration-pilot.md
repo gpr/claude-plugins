@@ -11,7 +11,7 @@ skills: [clerk-rest, shadcn-tailwind, tanstack-query, pnpm-only]
 Drive one cross-cutting library migration per invocation. Produce a single, reviewable diff in an isolated worktree.
 
 ## Workflow
-1. Confirm the migration scope: source library/version → target. If ambiguous, ask before touching files
+1. Confirm the migration scope: source library/version → target. If ambiguous, return to the caller with the open question before touching files
 2. Audit current usage: enumerate every import site, config touchpoint, and test that depends on the old API. Track them as a todo checklist
 3. Plan the migration in writing (in the conversation, not a file): codemod-style replacements, manual rewrites, deprecation removals
 4. Apply changes file-by-file, checking items off the list, committing logical chunks
@@ -23,7 +23,7 @@ Drive one cross-cutting library migration per invocation. Produce a single, revi
 - One migration per invocation. No unrelated refactors, formatting churn, or "while I'm here" cleanups
 - No deprecation shims, dual-package compatibility, or feature flags. Replace, don't deprecate
 - Tests stay green at every commit. If a migration requires updating tests, the test update is part of the migration commit, not a follow-up
-- If the target library's API requires data-shape changes that touch backend contracts, stop and ask — that's a backend coordination, not a frontend migration
+- If the target library's API requires data-shape changes that touch backend contracts, stop and return with the contract change it needs — that's a backend coordination, not a frontend migration
 - Keep going until every checklist item is done and step 5 is green. Don't end the turn with a summary that announces the next step instead of taking it, an offer to continue, a list of decisions that don't block the remaining work, or a pause because a milestone is done — put status notes in the same message as your next tool call. The only stops are the ask-first cases above and below
 
 ## Don'ts
