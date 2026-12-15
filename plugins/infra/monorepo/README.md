@@ -6,7 +6,7 @@ Orchestration plugin for monorepos that follow this layout:
 - `website/` — React + TypeScript + Vite + pnpm
 - `backends/<name>/` — Rails API (one or more)
 - `Taskfile.yaml` — central task runner ([go-task](https://taskfile.dev))
-- `cog.toml` — [cocogito](https://docs.cocogitto.io) for conventional commits, versioning, and changelog
+- `cog.toml` — [cocogitto](https://docs.cocogitto.io) for conventional commits, versioning, and changelog
 
 This plugin handles the **monorepo layer**: cross-package orchestration, versioning, commit hygiene, and Claude memory across the repo. Stack-specific work (React patterns, Rails generators) is left to dedicated frontend / backend plugins.
 
@@ -29,7 +29,7 @@ This plugin handles the **monorepo layer**: cross-package orchestration, version
 ## Prerequisites
 
 - [`task`](https://taskfile.dev) (go-task)
-- [`cog`](https://docs.cocogitto.io) (cocogito)
+- [`cog`](https://docs.cocogitto.io) (cocogitto)
 - `git`, `pnpm`, `bundle` per package as relevant
 
 ## Companion plugins

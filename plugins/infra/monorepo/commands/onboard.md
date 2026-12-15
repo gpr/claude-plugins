@@ -21,7 +21,7 @@ Load the `monorepo-layout` skill before starting.
 
 ## Output rules
 
-- Keep the summary under 30 lines.
+- Keep it scannable: layout, conventions, daily commands, links.
 - Lead with the layout, then conventions, then daily commands.
 - Link, do not paste. End with: "Read each package's `CLAUDE.md` for stack-specific conventions."
 - Do not invent tasks or packages — only mention what `task --list` and `Glob` actually surfaced.

@@ -9,7 +9,7 @@ Memory is split across the monorepo. Each package owns its own `CLAUDE.md`; the 
 
 ## File locations
 
-- `CLAUDE.md` (repo root) — cross-cutting context: monorepo layout, Taskfile entry points, cocogito version policy, branch model, package ownership, links to per-package memory.
+- `CLAUDE.md` (repo root) — cross-cutting context: monorepo layout, Taskfile entry points, cocogitto version policy, branch model, package ownership, links to per-package memory.
 - `frontend/CLAUDE.md` — frontend-only context.
 - `website/CLAUDE.md` — website-only context.
 - `backends/<name>/CLAUDE.md` — that backend's context.
@@ -30,7 +30,7 @@ When in doubt, prefer the package-level file. Root is for things every contribut
 
 ## Content rules
 
-- **Lead with the rule, not the rationale.** Future-Claude needs the rule; rationale is optional context, not the headline.
+- **Rule first, reason beside it.** State the rule, then its reason in a clause when it isn't obvious. The reason tells a future session how to apply the rule at its edges.
 - **Imperative voice.** "Use pnpm, never npm" — not "We tend to use pnpm."
 - **No history.** Memory is the current state, not a changelog. If a convention changes, replace the line, do not append.
 - **Link, don't copy.** If a doc already exists in the repo (`docs/`, ADRs), link to it from `CLAUDE.md` — do not paste its content.
@@ -48,7 +48,7 @@ When in doubt, prefer the package-level file. Root is for things every contribut
 
 ## Tooling
 - Task runner: go-task. All cross-package commands go through Taskfile.yaml.
-- Versioning: cocogito (cog). Single repo-wide version.
+- Versioning: cocogitto (cog). Single repo-wide version.
 - Commits: conventional commits, enforced by `cog verify`.
 
 ## Daily commands

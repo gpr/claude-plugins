@@ -1,9 +1,9 @@
 ---
 name: cog-versioning
-description: Provides cocogito (cog) conventions for conventional commits, semantic version bumping, and changelog generation in this monorepo. Invoked when writing commit messages, running `cog verify`, bumping the version, regenerating the changelog, configuring `cog.toml`, or explaining the conventional-commit format. Trigger phrases include "cog", "cocogito", "conventional commit", "bump version", "changelog", "commit message", "cog verify".
+description: Provides cocogitto (cog) conventions for conventional commits, semantic version bumping, and changelog generation in this monorepo. Invoked when writing commit messages, running `cog verify`, bumping the version, regenerating the changelog, configuring `cog.toml`, or explaining the conventional-commit format. Trigger phrases include "cog", "cocogitto", "conventional commit", "bump version", "changelog", "commit message", "cog verify".
 ---
 
-Cocogito (`cog`) lives at the repo root. It enforces conventional commits, derives the next version, and generates `CHANGELOG.md`. There is one repo-wide version — no per-package versions.
+Cocogitto (`cog`) lives at the repo root. It enforces conventional commits, derives the next version, and generates `CHANGELOG.md`. There is one repo-wide version — no per-package versions.
 
 ## Commit format
 
