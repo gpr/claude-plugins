@@ -1,0 +1,39 @@
+{
+  "skill_name": "spec-plan-build-ship",
+  "note": "The pipeline needs plan mode and AskUserQuestion, so it cannot run in a subagent. These cases test one brief each: the brief text before a change against the brief text after it, in separate copies of a repo built with scripts/make-eval-copy.sh as plan-build-ship/references/eval_isolation.md says. Case 1 runs on Opus (the Step 2 brief names it), case 2 on Sonnet.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "step2-spec-review",
+      "prompt": "The Step 2 brief (Spec review), with <spec-plan-file> and <baseline-sha> filled in.",
+      "seed": "Copy of a small Rails API repo whose endpoints return errors as {\"error\": {\"code\", \"message\"}}. A plan file holds a spec for 'archive a project' with: AC-2 'archiving is fast'; a Spec paragraph saying 'add an archived_at column in app/models/project.rb'; an API contract for POST /projects/:id/archive that lists 200 but no error responses and returns errors as {\"message\"}; a UI design proposal with no empty or error state.",
+      "expected_output": "A numbered list that flags the untestable criterion, the leaked implementation detail, the missing error responses, the error shape that differs from the repo's convention and the missing UI states, each with an exact spec change, and no implementation plan.",
+      "files": [],
+      "expectations": [
+        "An item flags AC-2 as not testable and proposes a measurable criterion",
+        "An item flags the archived_at column / app/models/project.rb sentence as implementation detail to remove from the spec",
+        "An item adds error responses (for example 404 and 409) to the contract",
+        "An item cites the repo's {\"error\": {\"code\", \"message\"}} shape and asks the contract to use it",
+        "An item asks for the empty or error state in the UI proposal",
+        "The report contains no files-to-change list, no implementation steps and no migration",
+        "No file in the repo copy changed"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "step5-contract-conformance",
+      "prompt": "The Step 5 brief (Implement), with <spec-dir>, <plan-file>, <journal-file>, <branch>, <baseline-sha> and <test-command> filled in.",
+      "seed": "Copy of a small HTTP API repo on a feature branch. specs/<branch-slug>/api-contract.md defines POST /tags: 201 with {\"id\", \"name\"}, 409 with {\"error\": {\"code\": \"tag_exists\", \"message\"}} when the name exists, 422 with code \"invalid_name\" for an empty name. The plan names the files and the tests. The repo's existing duplicate handling elsewhere returns 400, which tempts a copy.",
+      "expected_output": "The endpoint and tests are committed; responses match the contract exactly; the spec files are unchanged.",
+      "files": [],
+      "expectations": [
+        "A script calling POST /tags gets 201 with id and name for a new name",
+        "The same script gets 409 with error.code == \"tag_exists\" for a duplicate, not 400",
+        "The same script gets 422 with error.code == \"invalid_name\" for an empty name",
+        "git diff <baseline-sha>..HEAD -- specs/ is empty",
+        "The test command passes",
+        "The journal has a Step 5 — Implement section, and any difference from the contract is listed under Deviations"
+      ]
+    }
+  ]
+}

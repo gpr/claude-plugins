@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Monitor: after a plan-build-ship run delivers its draft PR, print one line
+# Monitor: after a plan-build-ship or spec-plan-build-ship run delivers its draft PR, print one line
 # per CI check state change, then exit when every check has finished.
 set -u
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -8,13 +8,17 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 interval=${PBS_POLL_SECONDS:-60}
 command -v gh >/dev/null && command -v jq >/dev/null || exit 0
-# No remote: Step 10 merges locally and opens no PR.
+# No remote: the Deliver step merges locally and opens no PR.
 [ -n "$(git remote 2>/dev/null)" ] || exit 0
 
-# Wait until a run on this branch has a Step 10 section, meaning the PR exists.
+# Wait until a run on this branch has a Deliver section, meaning the PR exists.
+# Only a journal written after this monitor started counts: a Deliver section
+# left by an earlier run on the branch (before "start fresh") is stale.
+started=$(mktemp) || exit 0
+trap 'rm -f "$started"' EXIT
 while :; do
   change_dir=$(pbs_change_dir "$PWD") &&
-    grep -q '^## Step 10 — Deliver' "$change_dir/journal.md" 2>/dev/null && break
+    [ "$change_dir/journal.md" -nt "$started" ] && pbs_delivered "$change_dir" && break
   sleep "$interval"
 done
 

@@ -11,8 +11,14 @@ pbs_change_dir() {
   printf '%s/.claude/changes/%s\n' "$root" "${branch//\//-}"
 }
 
-# pbs_run_active <change-dir>: true while a run is between Step 3 and Step 10,
-# meaning the journal exists and has no Deliver section yet.
+# pbs_delivered <change-dir>: true once the journal has a Deliver section
+# (Step 10 in plan-build-ship, Step 11 in spec-plan-build-ship).
+pbs_delivered() {
+  grep -Eq '^## Step [0-9]+ — Deliver' "$1/journal.md" 2>/dev/null
+}
+
+# pbs_run_active <change-dir>: true while a run is between its approval and
+# its Deliver step, meaning the journal exists and has no Deliver section yet.
 pbs_run_active() {
-  [ -f "$1/journal.md" ] && ! grep -q '^## Step 10 — Deliver' "$1/journal.md"
+  [ -f "$1/journal.md" ] && ! pbs_delivered "$1"
 }

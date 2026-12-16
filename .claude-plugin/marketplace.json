@@ -69,7 +69,7 @@
     {
       "name": "plan-build-ship",
       "source": "./plugins/meta/plan-build-ship",
-      "description": "Runs a change from idea to draft PR: plan mode with clarifying questions, Opus plan review, Sonnet implementation with tests, simplify, code review with fixes, docs update, verify, learnings into CLAUDE.md or memory, then a draft PR.",
+      "description": "Runs a change from idea to draft PR. plan-build-ship: plan mode with clarifying questions, Opus plan review, Sonnet implementation with tests, simplify, code review with fixes, docs update, verify, learnings into CLAUDE.md or memory, then a draft PR. spec-plan-build-ship: plan mode writes only the spec, API contract and UI design proposal; after one approval the same pipeline runs with autoplan-style implementation planning and no further questions.",
       "category": "meta"
     },
     {
