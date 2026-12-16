@@ -54,7 +54,7 @@ while IFS= read -r seg; do
         esac
       done
       [ -f "$change_dir/.deliver-approved" ] ||
-        deny "git push before the Deliver step. Create $change_dir/.deliver-approved only in the Deliver step, as the skill says, then push."
+        deny "git push before the Deliver step's go-ahead. plan-build-ship: confirm with AskUserQuestion first (spec-plan-build-ship: the spec approval already covers it). Then create $change_dir/.deliver-approved and push."
       ;;
     add)
       for a in "${args[@]}"; do

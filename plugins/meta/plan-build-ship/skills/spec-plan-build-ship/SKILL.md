@@ -3,7 +3,7 @@ name: spec-plan-build-ship
 description: Runs a change from idea to draft PR with one approval of what is built, not how — plan mode writes only the spec (acceptance criteria), API contract and UI design proposal, Opus reviews them, they are committed under specs/, then autoplan-style planning, Sonnet implementation with tests, simplify, /code-review --fix, docs, verify, learnings and a draft PR (or a local merge with no remote) run without further questions. Use instead of plan-build-ship to approve only the spec.
 argument-hint: "<feature-or-change> [effort=low|medium|high|xhigh|max]"
 disable-model-invocation: true
-allowed-tools: Bash(git status *) Bash(git branch *) Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git remote *) Bash(git check-ignore *) Bash(git log *) Bash(git show *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(git checkout *) Bash(git switch *) Bash(git push -u origin *) Bash(git merge --ff-only *) Bash(gh pr create *)
+allowed-tools: Bash(git status *) Bash(git branch *) Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git remote *) Bash(git check-ignore *) Bash(git log *) Bash(git show *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(git checkout *) Bash(git switch *) Bash(git push -u origin *) Bash(git merge --ff-only *) Bash(git revert --no-edit *) Bash(git restore *) Bash(gh pr create *)
 ---
 
 ## Context
@@ -71,6 +71,9 @@ unless the repo has its own spec layout (Step 3). `<default>` = Default branch m
    - Otherwise a previous run was interrupted. Ask: resume (take `<baseline-sha>`,
      `<test-command>` and `<spec-dir>` from the journal header; continue after its
      last `## Step` section; the approval given then still holds) or start fresh.
+     On resume, a `Step 1-3` section without the spec commit SHA means the run stopped
+     inside Step 3: first write and commit the spec files from `<change-dir>/spec-plan.md`
+     as Step 3 says, then go on with Step 4.
    Start fresh after a spec run that committed its spec: Step 3 overwrites the files in
    `<spec-dir>`; the new baseline already contains the old commits.
 7. `effort=<level>` in the arguments → review-effort override

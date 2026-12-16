@@ -12,8 +12,13 @@ command -v gh >/dev/null && command -v jq >/dev/null || exit 0
 [ -n "$(git remote 2>/dev/null)" ] || exit 0
 
 # Wait until a run on this branch has a Deliver section, meaning the PR exists.
+# Only a journal written after this monitor started counts: a Deliver section
+# left by an earlier run on the branch (before "start fresh") is stale.
+started=$(mktemp) || exit 0
+trap 'rm -f "$started"' EXIT
 while :; do
-  change_dir=$(pbs_change_dir "$PWD") && pbs_delivered "$change_dir" && break
+  change_dir=$(pbs_change_dir "$PWD") &&
+    [ "$change_dir/journal.md" -nt "$started" ] && pbs_delivered "$change_dir" && break
   sleep "$interval"
 done
 
