@@ -38,5 +38,8 @@ up to eight subagents.
 - **Read-only by instruction, not by the harness.** Plan mode blocks edits; this skill only
   tells the main session to write nothing but the plan file. The `Explore` and `Plan` agents
   have no Edit or Write tools, but they do have Bash, so their briefs restrict it to read
-  commands. Use real plan mode when you need the guarantee.
+  commands. After each agent phase the main session compares `git status --porcelain` and
+  `git diff HEAD --stat` with their values at the start, and stops if anything changed.
+  That check cannot see git-ignored files or files outside the repo, and it is off outside a
+  git repo. Use real plan mode when you need the guarantee.
 - The skill stops at the plan. It does not implement; for plan-to-PR, use the `plan-build-ship` plugin (`/plan-build-ship:plan-build-ship`).

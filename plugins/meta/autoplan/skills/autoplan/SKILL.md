@@ -3,14 +3,16 @@ name: autoplan
 description: Plans a code change the way plan mode does, without entering plan mode — up to 5 Explore agents map non-overlapping parts of the code, up to 3 Plan agents design it from distinct lenses, and the main session merges them into one plan file. Writes only the plan file; does not implement.
 argument-hint: "<what to plan> [explorers=N] [architects=M] [out=<path>]"
 disable-model-invocation: true
-allowed-tools: Bash(git rev-parse *) Bash(git status *) Bash(echo *)
+allowed-tools: Bash(git rev-parse *) Bash(git status *) Bash(git diff *) Bash(echo "$HOME/.claude/plans")
 ---
 
 ## Context
 
 - Request: <request>$ARGUMENTS</request>
+- In git repo: !`git rev-parse --is-inside-work-tree 2>/dev/null || true`
 - Repo root: !`git rev-parse --show-toplevel 2>/dev/null || pwd`
 - Repo status: !`git status --porcelain 2>/dev/null || true`
+- Repo diff: !`git diff HEAD --stat 2>/dev/null || true`
 - Plans dir: !`echo "$HOME/.claude/plans"`
 
 You (the main session) are the **lead**. You plan; you do not implement. Plan mode is
@@ -76,10 +78,9 @@ config, tests). Spawn all `<x>` agents in **one message**, each with
 > - **Tests** — where tests for this area live and the command that runs them.
 > - **Unknowns** — what you could not verify.
 
-When they return, run `git status --porcelain` and compare it with Repo status (see
-Guardrails). Then merge the reports into one `<digest>`: drop duplicates, keep
-`path:line`, and mark facts that conflict between reports. Read a file yourself only to
-settle a conflict or fill a gap the plan depends on.
+When they return, run the change check (see Guardrails). Then merge the reports into
+one `<digest>`: drop duplicates, keep `path:line`, and mark facts that conflict between
+reports. Read a file yourself only to settle a conflict or fill a gap the plan depends on.
 
 ## Step 3 — Design (`<y>` Plan agents, in parallel)
 
@@ -106,7 +107,7 @@ Spawn all `<y>` agents in **one message**, each with `subagent_type: "Plan"`:
 > data shape), each with your pick and the alternative.
 
 Pass `<digest>`, not the raw reports: the architects need the facts, not five versions
-of them. When they return, compare `git status --porcelain` with Repo status again.
+of them. When they return, run the change check again.
 
 ## Step 4 — Synthesize
 
@@ -147,6 +148,12 @@ implementing, even if the next step looks obvious: the user approves the plan fi
 
 - The lead writes only `<out>`. No other file edits, no commits, no installs, no Bash
   that changes state.
-- After Step 2 and after Step 3, `git status --porcelain` must match Repo status. Any
-  difference → stop, tell the user which files changed, and do not write `<out>`.
+- **Change check**, after Step 2 and after Step 3: run `git status --porcelain` and
+  `git diff HEAD --stat`; they must match Repo status and Repo diff. The diff stat
+  catches a further edit to a file that already had uncommitted changes, which the
+  status line alone does not show. Any difference → stop, tell the user which files
+  changed, and do not write `<out>`. The check cannot see git-ignored files or files
+  outside the repo.
+- In git repo is not `true` → there is nothing to compare against: skip the change
+  check and tell the user once that it is off for this run.
 - Questions go to the user through `AskUserQuestion`, never inside a subagent brief.
