@@ -84,8 +84,8 @@ Rules for every step:
 1. Read the whole journal before exploring. Trust its facts unless the code
    contradicts them; then record the correction in your own section — never
    edit an earlier one.
-2. Append your section before reporting. At most ~40 lines; no narration, no
-   file dumps.
+2. Append your section before reporting. Every later step reads the whole
+   journal, so write only what one of them needs: no narration, no file dumps.
 
 After each subagent returns, and after each `SendMessage` to one, the lead
 treats the report as a claim and checks the disk:

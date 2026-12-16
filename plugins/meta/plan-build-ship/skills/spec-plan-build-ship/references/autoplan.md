@@ -3,7 +3,7 @@
 Read this in Step 4. It is an adapted copy of the `autoplan` skill (plugin `autoplan` 0.1.0,
 `skills/autoplan/SKILL.md`, Steps 2-5). That skill cannot be called from here: it sets
 `disable-model-invocation: true`, asks the user about design forks and stops for approval.
-This copy asks nothing and returns to the pipeline. When autoplan changes, update this file.
+This copy asks nothing and returns to the pipeline.
 
 Inputs, from SKILL.md: `<spec-dir>`, `<change-dir>`, `<journal-file>`, `<branch>`,
 `<baseline-sha>`. Output: `<change-dir>/plan.md` (`<plan-file>`).

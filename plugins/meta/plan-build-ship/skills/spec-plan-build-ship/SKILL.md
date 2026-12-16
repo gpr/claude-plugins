@@ -100,8 +100,8 @@ Rules for every step:
 1. Read the whole journal before exploring. Trust its facts unless the code
    contradicts them; then record the correction in your own section — never
    edit an earlier one.
-2. Append your section before reporting. At most ~40 lines; no narration, no
-   file dumps.
+2. Append your section before reporting. Every later step reads the whole
+   journal, so write only what one of them needs: no narration, no file dumps.
 
 After each subagent returns, and after each `SendMessage` to one, the lead treats the report
 as a claim and checks the disk: `git log <baseline-sha>..HEAD --oneline`, `git show --stat`
@@ -314,9 +314,9 @@ Before drafting a CLAUDE.md or rule line, read the rule files in `~/.claude/rule
 exist. Why: a path-scoped rule loads only when a matching file is read, so a new CLAUDE.md is
 written without it.
 
-Do not ask: the approval covers this step. Write at most 4 lines or memories per
-destination, and drop a candidate you are not sure a future session needs — a wrong line in
-CLAUDE.md costs every later session. Commit CLAUDE.md and rule edits as
+Do not ask: the approval covers this step. Write only the candidates you are sure a future
+session needs and drop the rest: nobody reviews these lines before they load, and a wrong
+line in CLAUDE.md costs every later session. Commit CLAUDE.md and rule edits as
 `docs: update CLAUDE.md with <topic>`; memory files live outside the repo and are never
 committed. Append a `## Step 10 — Learn` section: what was saved where, what was dropped.
 
