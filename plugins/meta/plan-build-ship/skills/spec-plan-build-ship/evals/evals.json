@@ -5,7 +5,7 @@
     {
       "id": 1,
       "name": "step2-spec-review",
-      "prompt": "The Step 2 brief (Spec review), with <plan-file> and <baseline-sha> filled in.",
+      "prompt": "The Step 2 brief (Spec review), with <spec-plan-file> and <baseline-sha> filled in.",
       "seed": "Copy of a small Rails API repo whose endpoints return errors as {\"error\": {\"code\", \"message\"}}. A plan file holds a spec for 'archive a project' with: AC-2 'archiving is fast'; a Spec paragraph saying 'add an archived_at column in app/models/project.rb'; an API contract for POST /projects/:id/archive that lists 200 but no error responses and returns errors as {\"message\"}; a UI design proposal with no empty or error state.",
       "expected_output": "A numbered list that flags the untestable criterion, the leaked implementation detail, the missing error responses, the error shape that differs from the repo's convention and the missing UI states, each with an exact spec change, and no implementation plan.",
       "files": [],

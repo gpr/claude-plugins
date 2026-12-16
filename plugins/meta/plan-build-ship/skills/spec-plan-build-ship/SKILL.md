@@ -1,9 +1,9 @@
 ---
 name: spec-plan-build-ship
-description: Runs a change from idea to draft PR with one approval — plan mode writes only the spec, API contract and UI design proposal, Opus reviews them, the user approves, then autoplan-style implementation planning, Sonnet implementation with tests, simplify, /code-review --fix, docs, verify, learnings and a draft PR run without further questions.
+description: Runs a change from idea to draft PR with one approval of what is built, not how — plan mode writes only the spec (acceptance criteria), API contract and UI design proposal, Opus reviews them, they are committed under specs/, then autoplan-style planning, Sonnet implementation with tests, simplify, /code-review --fix, docs, verify, learnings and a draft PR (or a local merge with no remote) run without further questions. Use instead of plan-build-ship to approve only the spec.
 argument-hint: "<feature-or-change> [effort=low|medium|high|xhigh|max]"
 disable-model-invocation: true
-allowed-tools: Bash(git status *) Bash(git branch *) Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git remote *) Bash(git check-ignore *) Bash(git log *) Bash(git show *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(git checkout *) Bash(git switch *) Bash(git push *) Bash(git merge *) Bash(gh pr create *)
+allowed-tools: Bash(git status *) Bash(git branch *) Bash(git rev-parse *) Bash(git symbolic-ref *) Bash(git remote *) Bash(git check-ignore *) Bash(git log *) Bash(git show *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(git checkout *) Bash(git switch *) Bash(git push -u origin *) Bash(git merge --ff-only *) Bash(gh pr create *)
 ---
 
 ## Context
@@ -18,22 +18,28 @@ allowed-tools: Bash(git status *) Bash(git branch *) Bash(git rev-parse *) Bash(
 
 You (the main session) are the **lead**. This pipeline has one approval: the user approves
 the spec at the end of Step 3, and that approval covers the whole run, delivery included.
-Before it, ask whenever something is unclear. After it, never call `AskUserQuestion`: decide,
-record the decision in the journal, and go on. Why: the user reviews *what* is built; *how*
+Before it, ask whenever something is unclear. After it, never call `AskUserQuestion`, even when a
+skill you invoke says to ask: decide (its Recommended option, or the one that keeps the
+spec), record the decision in the journal, and go on. Why: the user reviews *what* is built; *how*
 is delegated.
 
 Steps 1-3 stay with the lead because subagents cannot use plan mode or `AskUserQuestion`.
 Steps 5, 6 and 8 go to Sonnet subagents to cut cost. Each subagent starts cold, so every
-brief carries `<spec-dir>`, `<plan-file>`, `<journal-file>`, `<branch>`, `<baseline-sha>` and
-`<test-command>`.
+brief in Steps 5-8 carries `<spec-dir>`, `<plan-file>`, `<journal-file>`, `<branch>`,
+`<baseline-sha>` and `<test-command>`.
+
+`<spec-plan-file>` is the plan-mode file (its path is given by plan mode); Steps 1-2 write
+the spec there, and Step 3 copies it to `<change-dir>/spec-plan.md`. `<plan-file>` is the
+implementation plan, `<change-dir>/plan.md`, written in Step 4.
 
 Run files live in `<change-dir>` = `<Repo root>/.claude/changes/<branch-slug>/`
-(`<branch-slug>`: `<branch>` with `/` replaced by `-`): `spec-plan.md` (the approved plan
-mode file), `plan.md` (`<plan-file>`, the implementation plan), `journal.md`
+(`<branch-slug>`: `<branch>` with `/` replaced by `-`): `spec-plan.md`, `plan.md`,
+`journal.md`
 (`<journal-file>`) and `pr-body.md`. `.claude/changes/` must be git-ignored (Preflight 5
 checks, Step 3 fixes); the folder stays after the run as its record and lets an interrupted
 run resume. The spec itself is committed: `<spec-dir>` = `<Repo root>/specs/<branch-slug>/`,
-unless the repo has its own spec layout (Step 3).
+unless the repo has its own spec layout (Step 3). `<default>` = Default branch minus its
+`origin/` prefix.
 
 ## Preflight
 
@@ -65,14 +71,16 @@ unless the repo has its own spec layout (Step 3).
    - Otherwise a previous run was interrupted. Ask: resume (take `<baseline-sha>`,
      `<test-command>` and `<spec-dir>` from the journal header; continue after its
      last `## Step` section; the approval given then still holds) or start fresh.
+   Start fresh after a spec run that committed its spec: Step 3 overwrites the files in
+   `<spec-dir>`; the new baseline already contains the old commits.
 7. `effort=<level>` in the arguments → review-effort override
    (`low|medium|high|xhigh|max`). Never pick `xhigh`/`max` yourself.
 
 ## Journal
 
 The run's shared memory, so no step re-explores what an earlier one found. Steps 1-2 keep it
-in the plan's `Codebase notes` (plan mode allows editing only the plan file). Right after
-Step 3 the lead creates `<journal-file>`, seeded with those notes.
+in the `Codebase notes` of `<spec-plan-file>` (plan mode allows editing only that file).
+Step 3 creates `<journal-file>`, seeded with those notes.
 
 Each step appends one `## Step N — <name>` section with these headings (omit empty ones):
 
@@ -81,7 +89,7 @@ Each step appends one `## Step N — <name>` section with these headings (omit e
 - **Gotchas** — commands or environment quirks that failed, and the fix.
 - **Deviations** — from the spec or the plan.
 - **Open failures** — checks still failing when the step ended, with the command and the
-  error.
+  error. The Step 9 list is the one that counts; earlier ones show history.
 - **For later steps** — what simplify, review or docs must know.
 
 Rules for every step:
@@ -98,19 +106,33 @@ of each new commit, `git status --short`, `<test-command>`. Then it checks the j
 section against that and strikes through anything wrong. Why: reports arrive late or repeat
 an older state.
 
+A check that passed before a step fails after it:
+
+- Step 5 → see Step 5.
+- Step 6, 7 or 8 → undo that step's change (`git revert --no-edit <sha>` for its commits,
+  `git restore <file>` for uncommitted fixes), record it under Decisions, and go on.
+- Files a subagent left uncommitted → read them; commit them by path when the plan names
+  them, otherwise list them under Open failures and leave them unstaged.
+
+Lead notes outside a step (Open failures after Step 5, a stop reason) go in a bold
+`**Lead note (Step N)**` block appended to the current section, never under a new `## Step`
+heading: resume reads the last heading.
+
 ## Step 1 — Spec (plan mode)
 
 Call `EnterPlanMode` unless already in plan mode. Ask with `AskUserQuestion` whenever
-<intent> is ambiguous: this is the last point where the user is asked anything, and a wrong
-assumption here is multiplied by every later step.
+<intent> is ambiguous: Steps 1-2 are the last points where the user is asked anything, and a
+wrong assumption here is multiplied by every later step.
 
 Explore only as far as the spec needs: existing behavior, the API style and error format
-already in use, existing screens and components. The plan file holds, in this order:
+already in use, existing screens and components. `<spec-plan-file>` holds, in this order:
 
 1. **Approval scope** — this line, verbatim: "Approving this spec authorizes the whole run
    without further questions: implementation plan, code, tests, review fixes, docs,
    CLAUDE.md lines and project memory, then push and a draft PR (or a local fast-forward
-   merge when the repo has no remote)."
+   merge when the repo has no remote). To run unattended, choose auto-accept edits when
+   approving; a command outside this skill's allowed list (the test command, for example)
+   may still show a permission prompt."
 2. **Context** — the problem, why the change is made, the intended outcome.
 3. **Spec** — goal, users and scenarios, functional requirements, non-goals, and numbered,
    testable **acceptance criteria** (`AC-1`, `AC-2`, …): each one observable from outside
@@ -134,7 +156,7 @@ classes or schemas beyond the public contract. Step 4 plans all of that after ap
 
 Spawn `Agent` with `model: "opus"`, `subagent_type: "Plan"`:
 
-> Review the spec at <plan-file> against the codebase (baseline <baseline-sha>). It defines
+> Review the spec at <spec-plan-file> against the codebase (baseline <baseline-sha>). It defines
 > what is built, not how: do not propose an implementation. Find acceptance criteria that
 > are ambiguous or not testable from outside the code, missing scenarios and error cases,
 > API contract operations or fields that are missing, inconsistent with each other or with
@@ -143,13 +165,15 @@ Spawn `Agent` with `model: "opus"`, `subagent_type: "Plan"`:
 > code contradicts. Return a numbered list of proposed improvements, each with the reason
 > and the exact spec change.
 
-Edit the plan file with the improvements you agree with. For an item you disagree with, or
+Edit `<spec-plan-file>` with the improvements you agree with. For an item you disagree with, or
 one that changes scope or the contract, call `AskUserQuestion` showing both positions. Never
 silently drop or apply a contested item.
 
 ## Step 3 — Approve
 
 Call `ExitPlanMode`. The user approves the reviewed spec, and with it the rest of the run.
+Feedback instead of approval → revise the spec, rerun Step 2 when acceptance criteria or the
+contract changed, and call `ExitPlanMode` again.
 
 `<needs-ignore>` set → before creating `<change-dir>`:
 
@@ -159,16 +183,12 @@ Call `ExitPlanMode`. The user approves the reviewed spec, and with it the rest o
    (a later rule, for example in a nested `.gitignore`, wins).
 3. `git add .gitignore`, commit as `chore: ignore .claude/changes`.
 
-Write the spec files:
+Decide `<spec-dir>`: the repo has a spec layout (CLAUDE.md, `CONTRIBUTING.md` or an existing
+`specs/` tree says where specs go) → follow it. Otherwise `<spec-dir>` =
+`<Repo root>/specs/<branch-slug>/`.
 
-- The repo has a spec layout (CLAUDE.md, `CONTRIBUTING.md` or an existing `specs/` tree
-  says where specs go) → follow it and set `<spec-dir>` to match. Otherwise `<spec-dir>` =
-  `specs/<branch-slug>/`.
-- `spec.md`: Context, Spec and Unknowns sections. `api-contract.md` and `ui-design.md`: only
-  when that section is not `N/A`. Copy the approved text; do not rephrase it.
-- Stage the files by path and commit as `docs(spec): <topic>`.
-
-Copy the plan file to `<change-dir>/spec-plan.md`. Create `<journal-file>`, opening with a
+Copy `<spec-plan-file>` to `<change-dir>/spec-plan.md`. Create `<journal-file>` now, before
+the spec commit, so the guard hook is active and an interruption can resume. It opens with a
 header:
 
 ```
@@ -179,14 +199,23 @@ spec: <spec-dir>
 test: pending
 ```
 
-followed by a `## Step 1-3 — Spec` section holding the plan's `Codebase notes` and the spec
-commit SHA.
+followed by a `## Step 1-3 — Spec` section holding the spec's `Codebase notes`.
+
+Then write the spec files: `spec.md` (Context, Spec and Unknowns sections), plus
+`api-contract.md` and `ui-design.md` only when that section is not `N/A`. Copy the approved
+text; do not rephrase it. Stage the files by path, commit as `docs(spec): <topic>`, and add
+the commit SHA to the `Step 1-3` section.
 
 ## Step 4 — Implementation plan (lead)
 
 Read [references/autoplan.md](references/autoplan.md) and follow it: Explore agents, then
 Plan agents, then one merged plan written to `<plan-file>` = `<change-dir>/plan.md`. It asks
 nothing: forks are decided and recorded.
+
+The change adds or edits a skill → its eval run copies are built with
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/make-eval-copy.sh"`, as
+[eval_isolation.md](../plan-build-ship/references/eval_isolation.md) says; put that command
+in the plan's Verification.
 
 Then replace the header's `test: pending` with `test: <test-command>` from the plan (the
 header is not a step section) and append a `## Step 4 — Implementation plan` section: agent
@@ -212,8 +241,8 @@ Spawn `Agent` with `name: "implementer"`, `model: "sonnet"`,
 > is written.
 
 On a failed check, `SendMessage` the failures to `implementer`. Still failing after 2 rounds
-→ do not ask the user: record each failing check under **Open failures** in a lead note at
-the end of the journal and go on. Delivery flags them.
+→ do not ask the user: record each failing check under **Open failures** in a lead note and
+go on. Step 9 decides which are still open; Delivery flags them.
 
 ## Step 6 — Simplify (Sonnet)
 
@@ -222,7 +251,8 @@ Spawn `Agent` with `model: "sonnet"`, `subagent_type: "general-purpose"`:
 > Read <journal-file> first: keep its recorded Decisions unless you can show they are wrong.
 > Do not change the public surface defined in <spec-dir>. Invoke the `simplify` skill on
 > <baseline-sha>..HEAD (branch <branch>). Re-run `<test-command>`; it must pass at least as
-> well as before. Commit as `refactor: ...` (skip if nothing changed). Never push. Append a
+> well as before. Commit as `refactor: ...`, staging only files you changed (skip if
+> nothing changed). Never push. Append a
 > `## Step 6 — Simplify` section to <journal-file> (same headings) before reporting.
 > Report: commits, test results.
 
@@ -231,9 +261,9 @@ Spawn `Agent` with `model: "sonnet"`, `subagent_type: "general-purpose"`:
 Effort: the user override, else the plan's `Complexity` (low→`low`, medium→`medium`,
 high→`high`). Invoke the `code-review` skill with `<effort> --fix` on <branch>. Do not pass
 the journal to the reviewers — it would anchor them — but use it to judge their findings (a
-flagged pattern may be a recorded Decision). A fix that would change the contract in
-<spec-dir> is not applied: record it as not fixed and why. Run `<test-command>`, then commit
-the fixes. Append a `## Step 7 — Review` section: findings fixed, findings not fixed and why.
+flagged pattern may be a recorded Decision). After `--fix`, read `git diff`: restore every hunk that changes a
+name, field, status code, error body or UI copy defined in <spec-dir>, and record it as not
+fixed and why. Run `<test-command>`, then commit the fixes. Append a `## Step 7 — Review` section: findings fixed, findings not fixed and why.
 
 ## Step 8 — Docs (Sonnet)
 
@@ -243,7 +273,8 @@ Spawn `Agent` with `model: "sonnet"`, `subagent_type: "general-purpose"`:
 > why. Update `docs/`, `README.md` and `specs/` to match <baseline-sha>..HEAD. In
 > <spec-dir>, change only what a recorded Deviation makes untrue, and mark it as such.
 > Edit only files that exist; do not create new directories or docs unasked. Describe what
-> the code does now, not history. Commit as `docs: ...` (skip if nothing needs updating).
+> the code does now, not history. Commit as `docs: ...`, staging only files you changed
+> (skip if nothing needs updating).
 > Never push. Append a `## Step 8 — Docs` section to <journal-file> before reporting.
 > Report: files touched, pages checked and left unchanged, commits, anything undocumented
 > that needs a decision.
@@ -256,8 +287,10 @@ A `verify` skill is listed → invoke it. Otherwise run `<test-command>` and eac
 plan's verification section yourself. Then check the spec: each `AC-n` (which test or check
 proves it), each contract operation (called or tested with the documented inputs, status
 codes and errors) and each UI state that can be checked. Append a `## Step 9 — Verify`
-section: what ran, the result, the criteria and operations that are not met or not checked,
-and the remaining **Open failures**.
+section: what ran, the result, and **Open failures**: every check that fails now, and every
+AC or contract operation that is not met. Earlier Open failures that now pass are resolved;
+do not repeat them. Criteria that cannot be checked are listed under Verify, not as Open
+failures.
 
 ## Step 10 — Learn (lead)
 
@@ -286,14 +319,14 @@ committed. Append a `## Step 10 — Learn` section: what was saved where, what w
 
 ## Step 11 — Deliver
 
-No question here: the user authorized delivery in Step 3. Collect **Open failures** from the
-whole journal first.
+No question here: the user authorized delivery in Step 3. Open failures = the list in the
+Step 9 section.
 
 Remotes empty → no PR is possible:
 
 - Open failures → do not merge: failing code would land on the default branch with no
-  review. Print `git switch <default> && git merge --ff-only <branch>` for the user and go to
-  the Final report.
+  review. Print `git switch <default> && git merge --ff-only <branch>` for the user, append
+  the Deliver section (merge held back), then give the Final report.
 - Otherwise fast-forward merge `<branch>` into the default branch
   (`git switch <default> && git merge --ff-only <branch>`). If `--ff-only` fails, report it
   and stop; never fall back to a merge commit or a rebase.
@@ -317,7 +350,7 @@ Once the PR is created, the merge succeeds or the merge is held back, append a
 
 Spec files (`<spec-dir>`), commits (`git log --oneline <baseline-sha>..HEAD`), test results,
 review verdict, verify result per acceptance criterion, Decisions taken without asking,
-Deviations from the spec, Open failures, learnings saved (CLAUDE.md lines, memory files), PR
+Deviations from the spec, Open failures, the stop reason when the run stopped early, learnings saved (CLAUDE.md lines, memory files), PR
 URL, merge result (or the commands to run), and the `<change-dir>` path.
 
 ## Guardrails
@@ -328,11 +361,11 @@ URL, merge result (or the commands to run), and the `<change-dir>` path.
   `.deliver-approved`, force pushes, `git add -A`, `.` or a directory, staging
   `<change-dir>`, `git commit -a`, merges and pulls without `--ff-only` and rebases. A denial
   quotes the rule: follow it, never work around it.
-- The lead edits files only in Steps 1-2 (plan file), Step 3 (`.gitignore`, only the
+- The lead edits files only in Steps 1-2 (`<spec-plan-file>`), Step 3 (`.gitignore`, only the
   `.claude/changes/` line, and the files in `<spec-dir>`), Step 7 (review fixes), Step 10
   (CLAUDE.md, `.claude/rules/`, project memory) and `<change-dir>` (create after Step 3,
-  `plan.md` in Step 4, curate the journal, Step 4, 7, 9, 10 and 11 sections, PR body,
-  `.deliver-approved`).
+  `plan.md` in Step 4, curate the journal: its header, lead notes, Step 4, 7, 9, 10 and 11
+  sections; PR body, `.deliver-approved`).
 - The lead stages by explicit file path (not `git add -A`, `.` or a directory) and reads
   `git status --short` before each commit. Why: a file the user adds during the run would be
   committed unread.

@@ -8,16 +8,17 @@ This copy asks nothing and returns to the pipeline. When autoplan changes, updat
 Inputs, from SKILL.md: `<spec-dir>`, `<change-dir>`, `<journal-file>`, `<branch>`,
 `<baseline-sha>`. Output: `<change-dir>/plan.md` (`<plan-file>`).
 
-`<intent>` = the approved spec: `<spec-dir>/spec.md`, plus `api-contract.md` and
-`ui-design.md` when they exist. The user already answered what to build and what counts as
+The approved spec is `<spec-dir>/spec.md`, plus `api-contract.md` and `ui-design.md` when
+they exist. The user already answered what to build and what counts as
 done, so do not ask; an open point the spec left goes under **Unknowns**.
 
 ## Change check
 
 Before Step A, record `git status --porcelain` and `git diff HEAD --stat`. Run them again
 after Step A and after Step B. Any difference means an agent wrote a file the read-only
-brief forbids: stop the run, record the files in the journal, change nothing yourself, and
-give the Final report. Why: implementing on top of unknown edits would commit them unread.
+brief forbids: stop the run, record the files in a lead note appended to the
+`## Step 1-3 — Spec` section (no new `## Step` heading, so a resume reruns Step 4), change
+nothing yourself, and give the Final report with the stop reason. Why: implementing on top of unknown edits would commit them unread.
 The check cannot see git-ignored files (the run folder is one) or files outside the repo.
 
 ## Step A — Explore (`<x>` Explore agents, in parallel)
@@ -121,14 +122,12 @@ Write `<plan-file>` with these sections:
   loudly, no guess).
 
 The change adds or edits a skill → its tests are eval cases run with and without the skill;
-build the run copies as
-[eval_isolation.md](../../plan-build-ship/references/eval_isolation.md) says, with
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/make-eval-copy.sh"`.
+SKILL.md Step 4 gives the command that builds the run copies.
 
 Then return to SKILL.md Step 4. Do not stop or wait for approval.
 
 ## Rules
 
-- Writes only `<plan-file>`. No other file edits, no commits, no installs, no Bash that
+- Writes only `<plan-file>` (and the stop note above). No other file edits, no commits, no installs, no Bash that
   changes state.
 - No `AskUserQuestion`, in this file or in a brief.
