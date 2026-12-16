@@ -71,7 +71,8 @@ config, tests). Spawn all `<x>` agents in **one message**, each with
 > unknown, otherwise "medium">`.
 > Read-only: do not create or edit files; use Bash only for read commands (`ls`,
 > `git log`, `git grep`, …), never installs, builds or writes.
-> Return at most ~40 lines:
+> The lead merges your report with the other explorers' reports, so return facts,
+> not narration, under these headings:
 > - **Facts** — `path:line` and what it does, verified by reading the code.
 > - **Conventions** — patterns the change must follow, with one example path each.
 > - **Reuse** — existing functions or utilities the change should call, with paths.
@@ -101,7 +102,8 @@ Spawn all `<y>` agents in **one message**, each with `subagent_type: "Plan"`:
 > (trust it unless the code contradicts it; say so if it does): `<digest>`.
 > Read-only: do not create or edit files; use Bash only for read commands (`ls`,
 > `git log`, `git grep`, …), never installs, builds or writes.
-> Return at most ~60 lines: approach (why this shape), files to change, ordered steps,
+> The lead compares your plan side by side with the other architects', so keep it
+> compact. Return: approach (why this shape), files to change, ordered steps,
 > existing code to reuse with paths, trade-offs, risks, how to verify the change end to
 > end, and **Decisions** — choices the user may want to make (scope, public interface,
 > data shape), each with your pick and the alternative.
@@ -140,7 +142,7 @@ Write `<out>` with these sections:
 Plan mode pre-approves its plan file and this skill does not, so writing under Plans dir
 may show a permission prompt; if the write is refused, put the whole plan in your reply
 instead so it is not lost. Keep the plan short enough to scan and precise enough to
-execute. Then reply with a summary of at most five lines, the agent counts used
+execute. Then reply with a short summary, the agent counts used
 (`explorers=<x> architects=<y>`) and the path of `<out>`, and stop. Do not start
 implementing, even if the next step looks obvious: the user approves the plan first.
 
