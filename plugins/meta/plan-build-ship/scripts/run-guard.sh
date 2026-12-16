@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PreToolUse(Bash) guard for plan-build-ship. While a run is active in the
+# PreToolUse(Bash) guard for plan-build-ship and spec-plan-build-ship. While a run is active in the
 # current repo and branch, deny the git commands the skill's Guardrails forbid.
 # Outside a run it allows everything. It is a heuristic on the command text,
 # not a sandbox.
@@ -50,11 +50,11 @@ while IFS= read -r seg; do
       for a in "${args[@]}"; do
         case "$a" in
           -f | --force | --force-with-lease* | --force-if-includes | +* | -f* | -[!-]*f*)
-            deny "force push is never part of a run. Guardrail: never push before the Step 10 confirmation." ;;
+            deny "force push is never part of a run." ;;
         esac
       done
       [ -f "$change_dir/.deliver-approved" ] ||
-        deny "git push before the Step 10 confirmation. Ask with AskUserQuestion first; on yes, create $change_dir/.deliver-approved, then push."
+        deny "git push before the Deliver step. Create $change_dir/.deliver-approved only in the Deliver step, as the skill says, then push."
       ;;
     add)
       for a in "${args[@]}"; do
@@ -84,17 +84,17 @@ while IFS= read -r seg; do
       for a in "${args[@]}"; do
         case "$a" in --ff-only | --abort | --quit) ff=1 ;; esac
       done
-      [ "$ff" = 1 ] || deny "git merge without --ff-only. Step 10 merges with --ff-only and stops if it fails."
+      [ "$ff" = 1 ] || deny "git merge without --ff-only. The Deliver step merges with --ff-only and stops if it fails."
       ;;
     pull)
       ff=0
       for a in "${args[@]}"; do
         case "$a" in --ff-only) ff=1 ;; esac
       done
-      [ "$ff" = 1 ] || deny "git pull without --ff-only merges or rebases. Step 10 merges with --ff-only and stops if it fails."
+      [ "$ff" = 1 ] || deny "git pull without --ff-only merges or rebases. The Deliver step merges with --ff-only and stops if it fails."
       ;;
     rebase)
-      deny "git rebase is not part of a run. Step 10 stops when --ff-only fails."
+      deny "git rebase is not part of a run. The Deliver step stops when --ff-only fails."
       ;;
   esac
 done <<<"$segments"

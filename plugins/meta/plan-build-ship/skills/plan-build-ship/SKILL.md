@@ -50,6 +50,9 @@ as its record and lets an interrupted run resume.
    `<needs-ignore>` and go on; Step 3 adds the rule. Note it in the plan's
    `Codebase notes`.
 6. `<journal-file>` already exists:
+   - Its header has a `pipeline:` line → another pipeline (`spec-plan-build-ship`)
+     wrote it, with different step numbers. Ask with `AskUserQuestion`: stop, or
+     start fresh (delete the folder's files, including `.deliver-approved`).
    - It has a `## Step 10 — Deliver` section → this change already shipped. Ask
      with `AskUserQuestion`: stop, or start fresh (delete the folder's files,
      including `.deliver-approved`).

@@ -4,5 +4,11 @@
     "command": "bash \"${CLAUDE_PLUGIN_ROOT}\"/scripts/watch-pr-checks.sh",
     "description": "CI check changes on the draft PR a plan-build-ship run delivers",
     "when": "on-skill-invoke:plan-build-ship"
+  },
+  {
+    "name": "pr-checks-spec",
+    "command": "bash \"${CLAUDE_PLUGIN_ROOT}\"/scripts/watch-pr-checks.sh",
+    "description": "CI check changes on the draft PR a spec-plan-build-ship run delivers",
+    "when": "on-skill-invoke:spec-plan-build-ship"
   }
 ]

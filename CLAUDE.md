@@ -106,6 +106,7 @@ Every `*.md`, `hooks.json`, `monitors.json`, and `*.sh` file in `plugins/` is **
 
 - `@agent-plugin-dev:plugin-validator` knows the docs at training time only. For new fields (`FileChanged`, monitor `when:`, agent `isolation: "worktree"`), cross-check `code.claude.com/docs/en/plugins-reference.md` via WebFetch — or delegate to `@agent-docs-cross-checker` (in `.claude/agents/`) — before treating its findings as blocking.
 - To split a working tree where audit fixes and new features touch the same files (`hooks.json`, `monitors.json`, `CLAUDE.md`), use `git add -p` for per-hunk staging. Avoid snapshotting state to `$TMPDIR` — it is not stable across sandboxed Bash calls.
+- `plugins/meta/plan-build-ship/skills/spec-plan-build-ship/references/autoplan.md` is a non-interactive copy of autoplan's Steps 2-5 (autoplan sets `disable-model-invocation: true`, so skills cannot call it). When you change `plugins/meta/autoplan/skills/autoplan/SKILL.md`, update the copy and its version line.
 
 ## Sandbox gotchas
 
