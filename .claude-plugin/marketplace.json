@@ -71,6 +71,12 @@
       "source": "./plugins/meta/plan-build-ship",
       "description": "Runs a change from idea to draft PR: plan mode with clarifying questions, Opus plan review, Sonnet implementation with tests, simplify, code review with fixes, docs update, verify, learnings into CLAUDE.md or memory, then a draft PR.",
       "category": "meta"
+    },
+    {
+      "name": "autoplan",
+      "source": "./plugins/meta/autoplan",
+      "description": "Plan-mode-style planning without plan mode: 1..x scoped Explore agents, then 1..y architect (Plan) agents with distinct lenses, merged by the lead into one plan file.",
+      "category": "meta"
     }
   ]
 }

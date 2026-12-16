@@ -45,3 +45,4 @@ code-outline = { path = "plugins/meta/code-outline", changelog_path = "plugins/m
 sdd = { path = "plugins/meta/sdd", changelog_path = "plugins/meta/sdd/CHANGELOG.md" }
 branch-usage = { path = "plugins/meta/branch-usage", changelog_path = "plugins/meta/branch-usage/CHANGELOG.md" }
 plan-build-ship = { path = "plugins/meta/plan-build-ship", changelog_path = "plugins/meta/plan-build-ship/CHANGELOG.md" }
+autoplan = { path = "plugins/meta/autoplan", changelog_path = "plugins/meta/autoplan/CHANGELOG.md" }
